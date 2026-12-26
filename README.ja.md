@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/images/icon.png" width="112" alt=""></p>
+<p align="center"><img src="docs/images/icon.png" width="112" alt="Kiwari（木割）macOS ネイティブ BIM エディタのアイコン"></p>
 <h1 align="center">Kiwari</h1>
-<p align="center"><b>建物をソースコードとして扱い、人と AI エージェントが一緒に設計する BIM エディタ</b><br>
-macOS ネイティブ · Swift · 外部依存なし · <a href="README.md">English</a></p>
+<p align="center"><b>建物をソースコードとして扱い、人と AI エージェントが一緒に設計する macOS ネイティブ BIM エディタ</b><br>
+Swift 6 · Metal 3D · MCP サーバー内蔵 · 外部依存なし · <a href="https://karamage.github.io/kiwari/ja/">公式サイト</a> · <a href="README.md">English</a></p>
 
-![エージェントの提案をレビューしている画面](docs/images/review-ja.png)
+![Kiwari の平面図と Metal 3D で AI エージェントの設計提案をレビューしている画面](docs/images/review-ja.png)
 
 変更したいことを書くと、エージェントは**提案**を作ります。プルリクエストと同じ考え方です。追加は緑、変更は橙、削除は赤で平面図と 3D に表示されます。全部を承認しても、一部だけ承認しても、修正を頼んでもかまいません。承認するまで、あなたのモデルは変わりません。
 
@@ -52,7 +52,7 @@ codex  mcp add kiwari -- "$PWD/dist/Kiwari.app/Contents/Helpers/kiwari" mcp
 
 ## 図面の中を歩く
 
-<p><img src="docs/images/walk-model.png" width="49%" alt="立つ場所を選ぶ"> <img src="docs/images/walk.png" width="49%" alt="キッチンから見た庭"></p>
+<p><img src="docs/images/walk-model.png" width="49%" alt="Kiwari の 3D カットモデル上で歩行の開始位置を選ぶ画面"> <img src="docs/images/walk.png" width="49%" alt="Kiwari のウォークスルーでキッチンの目の高さから庭を見た画面"></p>
 
 キッチンから庭は見えるでしょうか。**歩く**(⌘4)を押すと、平面図から壁が立ち上がります。立ちたい場所を選ぶと、その場の目の高さまで降ります。WASD か矢印キーで歩き、ドラッグで見回します。床や隅の平面図をクリックするとそこまで歩き、Space でおまかせの案内が始まります。扉は近づくと開き、階段で上の階へ行けます。壁や家具は通り抜けられません。歩いている間の編集は、自分のものもエージェントのものもその場に反映されます。
 
@@ -68,7 +68,16 @@ codex  mcp add kiwari -- "$PWD/dist/Kiwari.app/Contents/Helpers/kiwari" mcp
 | **書き出す** | IFC4、DXF、USDZ、GLB、SVG、A3 図面一式の PDF、集計表の CSV、PNG |
 | **自動化する** | `kiwari` コマンド: `check` `fix` `fmt` `edit` `diff --render` `render` `export` `mcp` |
 
-<p><img src="docs/images/interior.png" width="49%" alt="室内のパース"> <img src="docs/images/section.png" width="49%" alt="断面"></p>
+<p><img src="docs/images/interior.png" width="49%" alt="Kiwari の Metal ハードウェアレイトレーシングによる室内パース"> <img src="docs/images/section.png" width="49%" alt="Kiwari で生成した2階建て住宅のリアルタイム断面図"></p>
+
+## CI で建物をレビューする
+
+```yaml
+- run: kiwari check --strict house.kiwari
+- run: kiwari diff main.kiwari house.kiwari --render diff.png
+```
+
+`check` は `file:line: severity code: message` 形式で出力し、エラー時に非ゼロ終了します。`--strict` を付けると警告も失敗として扱います。
 
 ## 制限
 
@@ -82,6 +91,6 @@ codex  mcp add kiwari -- "$PWD/dist/Kiwari.app/Contents/Helpers/kiwari" mcp
 
 ## ドキュメント
 
-[言語リファレンス](docs/language.md) · [エージェントと MCP](docs/mcp.md) · [設計](docs/architecture.md) · [開発に参加する](CONTRIBUTING.md)(いずれも英語)
+[公式サイト](https://karamage.github.io/kiwari/ja/) · [言語リファレンス](docs/language.md) · [エージェントと MCP](docs/mcp.md) · [設計](docs/architecture.md) · [開発に参加する](CONTRIBUTING.md)(技術ドキュメントは英語)
 
 MIT ライセンスです。

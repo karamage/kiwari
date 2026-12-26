@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiwari Language Reference — Text BIM Syntax &amp; Checks</title>
+  <meta name="description" content="Syntax guide for Kiwari's plain-text BIM language: walls, doors, windows, roofs, stairs, expressions, atomic edit scripts, and all 34 architectural checks.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+
+  <link rel="canonical" href="https://karamage.github.io/kiwari/docs/language.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="256x256" href="../images/icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kiwari">
+  <meta property="og:title" content="Kiwari Language Reference — Plain-Text BIM Syntax &amp; 34 Checks">
+  <meta property="og:description" content="Learn Kiwari's one-element-per-line BIM language, parametric expressions, edit scripts, and geometry/access/daylight checks.">
+  <meta property="og:url" content="https://karamage.github.io/kiwari/docs/language.html">
+  <meta property="og:image" content="https://karamage.github.io/kiwari/assets/og-en.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Kiwari Language Reference",
+    "description": "Syntax, elements, edit script verbs, and all 34 architectural checks in Kiwari's plain-text BIM language.",
+    "url": "https://karamage.github.io/kiwari/docs/language.html",
+    "inLanguage": "en",
+    "isPartOf": { "@id": "https://karamage.github.io/kiwari/#website" },
+    "breadcrumb": {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Kiwari", "item": "https://karamage.github.io/kiwari/" },
+        { "@type": "ListItem", "position": 2, "name": "Language Reference", "item": "https://karamage.github.io/kiwari/docs/language.html" }
+      ]
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../" aria-label="Kiwari home">
+        <img src="../images/icon.png" alt="Kiwari icon" width="28" height="28">
+        <span class="brand-name">Kiwari</span>
+        <span class="brand-code">DOC A-02 · LANGUAGE</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <div class="nav-links">
+          <a href="../">Overview</a>
+          <a href="language.html" aria-current="page">Language</a>
+          <a href="mcp.html">MCP</a>
+          <a href="https://github.com/karamage/kiwari/blob/main/docs/architecture.md">Architecture</a>
+        </div>
+        <div class="nav-actions">
+          <a class="lang-switch" href="../ja/" hreflang="ja" lang="ja">日本語</a>
+          <a class="gh-link" href="https://github.com/karamage/kiwari">GitHub</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="sheet">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../">Kiwari</a><span>/</span><span>Language Reference</span>
+    </nav>
+
+    <article class="section prose">
+      <p class="eyebrow">Plain-Text Parametric BIM Syntax</p>
+      <h1 style="font-family:var(--font-serif); font-size:clamp(1.9rem,3.4vw,2.6rem); margin:0 0 14px; line-height:1.18;">Kiwari Language Reference</h1>
+      <p style="color:var(--ink-muted); font-size:1.05rem;">
+        One statement per line: <code>kind ID "label" attr=value …</code>. Comments start with <code>#</code>. Default units are millimetres (<code>3.64m</code> is also accepted), angles are degrees counter-clockwise from <code>+X</code>, points are <code>(x,y)</code>, and lists are <code>[(0,0) (1000,0)]</code>.
+      </p>
+      <p style="color:var(--ink-muted);">
+        Expressions support <code>+ - * /</code>, <code>min</code>, <code>max</code>, <code>abs</code>, <code>sqrt</code>, <code>floor</code>, <code>ceil</code>, <code>round</code>, <code>sin</code>, <code>cos</code>, <code>tan</code>, named <code>param</code> values, and properties of other elements such as <code>W1.length/2</code>, <code>W1.from.x</code>, and <code>L1.top</code>.
+      </p>
+
+      <h2>Elements at a Glance</h2>
+      <pre><code>project "Engawa House" rules=jp
+param   ken = 1820 min=1600 max=2000 "one bay"
+site    boundary=[(0,0) (15000,0) (15000,12000) (0,12000)] coverage=60 far=200
+level   L1 "1F" elevation=450 height=2800 ceiling=2400
+grid    X1 from=(0,-1000) to=(0,9000)
+wall    W1 level=L1 from=(0,0) to=(ken*5,0) type=exterior thickness=150
+door    D1 in=W1 at=1200 width=800 height=2000 type=swing side=left hinge=start
+window  WN1 in=W1 at=2700 width=1650 height=1100 sill=900
+column  C1 level=L1 at=(0,0) width=120 depth=120
+beam    B1 level=L1 from=(0,0) to=(3640,0) width=120 depth=240
+slab    S1 level=L1 boundary=[(0,0) (9100,0) (9100,5460) (0,5460)]
+roof    RF1 level=L1 boundary=[(0,0) (9100,0) (9100,5460) (0,5460)] type=gable pitch=4 overhang=600
+stair   ST1 level=L1 at=(5000,1000) direction=90 width=900 shape=U turn=left
+rail    RL1 level=L2 path=[(0,0) (3000,0)] height=1100
+block   BK1 level=L1 boundary=[(0,0) (900,0) (900,450) (0,450)] height=420 material=stone
+room    LDK "Living" level=L1 at=(3000,2500) use=ldk
+item    I1 level=L1 type=sofa at=(2000,1200) rotation=180
+note    N1 about=W1 author="Aki" text="Can this wall go?"</code></pre>
+
+      <h2>Edit Script Verbs</h2>
+      <p style="color:var(--ink-muted);">Mouse edits, quick fixes, CLI edits, and AI agent MCP calls all execute atomic edit scripts. Any error leaves the model untouched.</p>
+      <ul>
+        <li><code>&lt;kind&gt; ID "label" attr=value …</code> — Creates an element, or updates only specified attributes if <code>ID</code> exists.</li>
+        <li><code>set ID… attr=value …</code> / <code>unset ID… attr…</code> — Updates or resets attributes on existing elements.</li>
+        <li><code>delete ID…</code> — Deletes elements and their dependents (such as doors in a wall).</li>
+        <li><code>move ID… by=(dx,dy) [stretch=false]</code> — Moves elements; connected walls stretch along so rooms stay enclosed.</li>
+        <li><code>copy ID… [by=(dx,dy)] [to=LEVEL]</code> — Duplicates elements including openings, optionally across storeys.</li>
+        <li><code>rotate ID… by=DEGREES [about=(x,y)]</code> and <code>mirror ID… axis=x|y at=COORD</code> — Geometric transforms.</li>
+        <li><code>walls PREFIX level=L1 points=[…] [closed=false]</code> — Draws a joined wall loop or polyline.</li>
+        <li><code>split W1 at=1800</code> — Splits a wall into two while keeping its doors and windows.</li>
+        <li><code>rename OLD to=NEW</code> — Renames an ID and updates every reference.</li>
+      </ul>
+
+      <h2>Architectural Checks (34 Diagnostics)</h2>
+      <p style="color:var(--ink-muted);">Diagnostics classify as <code>error</code>, <code>warning</code>, or <code>info</code>. Many include a machine-applicable <code>fix:</code> script usable with <code>kiwari check fix=true</code> or <code>kiwari fix</code>.</p>
+      <ul>
+        <li><strong>Language (E001–E002):</strong> syntax errors, unknown IDs, cyclic expressions, type mismatches.</li>
+        <li><strong>Geometry &amp; Topology (G101–G120):</strong> degenerate/overlapping walls, near-miss wall gaps, openings outside or exceeding walls, unenclosed rooms, duplicate room labels, furniture overlapping walls or blocking doors, invalid roof/slab outlines, storey height mismatches, stair arrival and wall clearance, ceiling height, and elements outside the site boundary.</li>
+        <li><strong>Access &amp; Habitability (A201–A206):</strong> missing entrance, unreachable rooms, narrow corridors, narrow doors, habitable rooms without windows, and stair comfort ratios.</li>
+        <li><strong>Japanese Building Standards Pre-Checks (<code>rules=jp</code>, J301–J309):</strong> simplified daylight (1/7), ventilation (1/20), ceiling height (2100 mm), stair dimensions, building coverage ratio, floor area ratio, boundary setback, and railing height. These are early design aids, not formal compliance certification.</li>
+      </ul>
+
+      <p style="margin-top:2rem;">
+        <a class="btn-secondary" href="https://github.com/karamage/kiwari/blob/main/docs/language.md">View full auto-generated attribute table on GitHub →</a>
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet">
+      <div class="footer-colophon" style="margin-top:0; border-top:0; padding-top:0;">
+        <span>KIWARI LANGUAGE REFERENCE · MIT LICENSE</span>
+        <span><a href="../">Home</a> · <a href="mcp.html">MCP Guide</a> · <a href="../ja/">日本語</a></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/images/icon.png" width="112" alt=""></p>
+<p align="center"><img src="docs/images/icon.png" width="112" alt="Kiwari open-source macOS BIM editor icon"></p>
 <h1 align="center">Kiwari</h1>
-<p align="center"><b>Buildings as source code. A BIM editor where people and AI agents design together.</b><br>
-Native macOS · Swift · no dependencies · <a href="README.ja.md">日本語</a></p>
+<p align="center"><b>Buildings as source code. A native macOS BIM and parametric CAD editor where people and AI agents design together.</b><br>
+Swift 6 · Metal 3D · MCP server · no dependencies · <a href="https://karamage.github.io/kiwari/">Website</a> · <a href="README.ja.md">日本語</a></p>
 
-![Kiwari reviewing an agent's proposal](docs/images/review.png)
+![Kiwari macOS BIM editor reviewing an AI agent proposal in floor plan and Metal 3D](docs/images/review.png)
 
 You ask for a change. The agent edits a **proposal**, the way it would open a pull request. You see it in plan and 3D, with additions in green, changes in amber and removals in red. You accept all of it, part of it, or send it back. Nothing touches your model until you say so.
 
@@ -52,7 +52,7 @@ With the app open, agents join the window you are looking at, through a Unix soc
 
 ## Walk through the plan
 
-<p><img src="docs/images/walk-model.png" width="49%" alt="Choosing where to stand"> <img src="docs/images/walk.png" width="49%" alt="The garden seen from the kitchen"></p>
+<p><img src="docs/images/walk-model.png" width="49%" alt="Choosing an eye-level viewpoint in a Kiwari 3D house cutaway model"> <img src="docs/images/walk.png" width="49%" alt="Eye-level Metal 3D walkthrough in Kiwari looking from the kitchen toward the garden"></p>
 
 Can you see the garden from the kitchen? Press **Walk** (⌘4). The walls rise out of the plan, you pick a place to stand, and the camera takes you there at eye level. Walk with WASD or the arrow keys, drag to look around, click a floor or the small plan to go somewhere, or press Space for a tour. Doors open as you come near, stairs take you up, walls and furniture stop you. Edits show up around you, whether they are yours or an agent's.
 
@@ -68,7 +68,7 @@ Rooms are lit by the sun and sky of the date and time you choose. The trees on t
 | **Export** | IFC4, DXF, USDZ, GLB, SVG, an A3 PDF drawing set, CSV schedules, PNG |
 | **Automate** | `kiwari` CLI: `check`, `fix`, `fmt`, `edit`, `diff --render`, `render`, `export`, `mcp` |
 
-<p><img src="docs/images/interior.png" width="49%" alt="Path-traced interior"> <img src="docs/images/section.png" width="49%" alt="Section"></p>
+<p><img src="docs/images/interior.png" width="49%" alt="Hardware ray-traced path-traced room interior rendered in Kiwari on macOS"> <img src="docs/images/section.png" width="49%" alt="Live architectural section cut of a two-storey timber house in Kiwari"></p>
 
 ## Review buildings in CI
 
@@ -91,6 +91,6 @@ Kiwari 0.1 is young. Know this before you rely on it:
 
 ## Documentation
 
-[Language reference](docs/language.md) · [Agents and MCP](docs/mcp.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://karamage.github.io/kiwari/) · [Language reference](docs/language.md) · [Agents and MCP](docs/mcp.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 
 MIT licensed.

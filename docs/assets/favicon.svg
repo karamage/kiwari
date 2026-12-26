@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF6ED"/>
+      <stop offset="100%" stop-color="#E6DECF"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#paper)"/>
+    <g stroke="#4D4033" stroke-opacity="0.10" stroke-width="4">
+      <line x1="237.33" y1="100" x2="237.33" y2="924"/>
+      <line x1="374.67" y1="100" x2="374.67" y2="924"/>
+      <line x1="512" y1="100" x2="512" y2="924"/>
+      <line x1="649.33" y1="100" x2="649.33" y2="924"/>
+      <line x1="786.67" y1="100" x2="786.67" y2="924"/>
+      <line x1="100" y1="237.33" x2="924" y2="237.33"/>
+      <line x1="100" y1="374.67" x2="924" y2="374.67"/>
+      <line x1="100" y1="512" x2="924" y2="512"/>
+      <line x1="100" y1="649.33" x2="924" y2="649.33"/>
+      <line x1="100" y1="786.67" x2="924" y2="786.67"/>
+    </g>
+    <polyline points="560,749 275,749 275,275 749,275 749,512" fill="none" stroke="#21242B" stroke-width="74" stroke-linejoin="miter"/>
+    <line x1="749" y1="512" x2="540" y2="512" stroke="#21242B" stroke-width="20"/>
+    <path d="M 540 512 A 209 209 0 0 0 749 721" fill="none" stroke="#21242B" stroke-width="10"/>
+    <line x1="540" y1="749" x2="786" y2="749" stroke="#E6542B" stroke-width="74"/>
+  </g>
+</svg>

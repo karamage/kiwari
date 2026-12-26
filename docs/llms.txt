@@ -1,0 +1,27 @@
+# Kiwari (木割)
+
+> Buildings as source code. An open-source, native macOS BIM and parametric CAD editor written in Swift 6 with zero third-party dependencies, where people and AI agents design together through reviewable proposals over Model Context Protocol (MCP).
+
+- Homepage (English): https://karamage.github.io/kiwari/
+- Homepage (Japanese / 日本語): https://karamage.github.io/kiwari/ja/
+- Repository: https://github.com/karamage/kiwari
+- License: MIT
+- Platform: macOS 14+ (Swift 6 toolchain, Command Line Tools only, Xcode not required)
+
+## Core Capabilities
+
+- **Plain-text BIM source**: One element per line (`param`, `site`, `level`, `grid`, `wall`, `door`, `window`, `column`, `beam`, `slab`, `roof`, `stair`, `rail`, `block`, `room`, `item`, `note`). Readable `git diff`, automatic wall joining, derived room outlines and areas, parametric expressions preserved during mouse edits.
+- **Proposal review workflow**: AI agent edits open as a branch-like proposal displayed as visual diffs (green additions, amber changes, red removals) in both floor plan and Metal 3D. Humans accept all, accept partially, reject, or request revisions.
+- **Unified edit scripts**: Mouse drags, quick fixes, CLI commands, and MCP tool calls all compile to the same atomic `EditScript` (e.g. `move E by=(910,0)`). Attribution distinguishes humans (blue) from agents (vermilion).
+- **34 live architectural checks**: Geometry, topology, access, clearance, and daylight diagnostics with quick fixes, plus optional simplified Japanese Building Standards Act pre-checks (`rules=jp`, `J301`–`J309`, not a formal compliance certification).
+- **Real-time Metal 3D, walkthroughs & path tracing**: 4x MSAA 3D viewport, stencil section cuts, eye-level walkthroughs with sun/sky lighting and opening doors, and hardware ray-traced interior renders.
+- **Exports**: IFC4, DXF, USDZ, GLB, SVG, A3 PDF drawing sets, CSV schedules, and PNG renders.
+- **MCP Server & CLI**: Built-in `kiwari mcp` server (revisions 2024-11-05 through 2026-07-28) for Claude Code, Codex, and any MCP client, plus `kiwari check`, `fix`, `fmt`, `edit`, `diff --render`, `render`, and `export` for CI.
+
+## Documentation
+
+- [Language Reference (HTML)](https://karamage.github.io/kiwari/docs/language.html): Plain-text syntax, edit script verbs, and all 34 diagnostic codes.
+- [Agents & MCP Server Guide (HTML)](https://karamage.github.io/kiwari/docs/mcp.html): Connecting Claude Code, Codex, and MCP clients; all 12 MCP tools and security boundaries.
+- [Full Language Reference (Markdown)](https://github.com/karamage/kiwari/blob/main/docs/language.md): Auto-generated exhaustive attribute table.
+- [Architecture Overview (Markdown)](https://github.com/karamage/kiwari/blob/main/docs/architecture.md): KiwariCore, KiwariRender, KiwariMCP, KiwariApp internals.
+- [Examples](https://github.com/karamage/kiwari/tree/main/Examples): Sample `.kiwari` timber house and office models.

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiwari MCP Server — Connect Claude Code &amp; Codex to BIM</title>
+  <meta name="description" content="Connect Claude Code, Codex, and MCP clients to Kiwari's live macOS BIM editor or CLI. Reference for all 12 MCP tools, visual diffs, and security boundaries.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+
+  <link rel="canonical" href="https://karamage.github.io/kiwari/docs/mcp.html">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="256x256" href="../images/icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kiwari">
+  <meta property="og:title" content="Kiwari MCP Server — Connect Claude Code &amp; Codex to BIM">
+  <meta property="og:description" content="Built-in Model Context Protocol server for architectural BIM: 12 tools including visual render, live selection context, check, export, and PR-style proposal review.">
+  <meta property="og:url" content="https://karamage.github.io/kiwari/docs/mcp.html">
+  <meta property="og:image" content="https://karamage.github.io/kiwari/assets/og-en.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Kiwari Agents and MCP Server Guide",
+    "description": "Connect Claude Code, Codex, and other Model Context Protocol clients to Kiwari for live visual BIM editing and proposal review.",
+    "url": "https://karamage.github.io/kiwari/docs/mcp.html",
+    "inLanguage": "en",
+    "isPartOf": { "@id": "https://karamage.github.io/kiwari/#website" },
+    "breadcrumb": {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Kiwari", "item": "https://karamage.github.io/kiwari/" },
+        { "@type": "ListItem", "position": 2, "name": "Agents & MCP", "item": "https://karamage.github.io/kiwari/docs/mcp.html" }
+      ]
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="../" aria-label="Kiwari home">
+        <img src="../images/icon.png" alt="Kiwari icon" width="28" height="28">
+        <span class="brand-name">Kiwari</span>
+        <span class="brand-code">DOC A-03 · MCP SERVER</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <div class="nav-links">
+          <a href="../">Overview</a>
+          <a href="language.html">Language</a>
+          <a href="mcp.html" aria-current="page">MCP</a>
+          <a href="https://github.com/karamage/kiwari/blob/main/docs/architecture.md">Architecture</a>
+        </div>
+        <div class="nav-actions">
+          <a class="lang-switch" href="../ja/" hreflang="ja" lang="ja">日本語</a>
+          <a class="gh-link" href="https://github.com/karamage/kiwari">GitHub</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="sheet">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../">Kiwari</a><span>/</span><span>Agents &amp; MCP</span>
+    </nav>
+
+    <article class="section prose">
+      <p class="eyebrow">Model Context Protocol for Architecture &amp; BIM</p>
+      <h1 style="font-family:var(--font-serif); font-size:clamp(1.9rem,3.4vw,2.6rem); margin:0 0 14px; line-height:1.18;">Agents and MCP Server</h1>
+      <p style="color:var(--ink-muted); font-size:1.05rem;">
+        Kiwari is a native Model Context Protocol (MCP) server speaking the stateless <code>2026-07-28</code> revision as well as earlier <code>initialize</code> revisions back to <code>2024-11-05</code>.
+      </p>
+
+      <h2>Connect Claude Code, Codex, or Any MCP Client</h2>
+      <pre><code>claude mcp add kiwari -- /path/to/Kiwari.app/Contents/Helpers/kiwari mcp
+codex  mcp add kiwari -- /path/to/Kiwari.app/Contents/Helpers/kiwari mcp</code></pre>
+      <p style="color:var(--ink-muted);">For generic JSON-configured MCP clients:</p>
+      <pre><code>{
+  "mcpServers": {
+    "kiwari": {
+      "command": "/path/to/Kiwari.app/Contents/Helpers/kiwari",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+      <ul>
+        <li><code>kiwari mcp</code> attaches to the running <code>Kiwari.app</code> window over a user-only (<code>0600</code>) Unix socket.</li>
+        <li><code>kiwari mcp house.kiwari</code> operates directly on a <code>.kiwari</code> file without opening the GUI app.</li>
+      </ul>
+
+      <h2>Available MCP Tools (12)</h2>
+      <table class="spec-table">
+        <tbody>
+          <tr><th scope="row"><code>guide</code></th><td>Returns the language grammar, edit verbs, and diagnostics in about two pages.</td></tr>
+          <tr><th scope="row"><code>context</code></th><td>Reports selected elements, active storey, open review notes, and user feedback.</td></tr>
+          <tr><th scope="row"><code>read</code></th><td>Reads the full building source or specific elements.</td></tr>
+          <tr><th scope="row"><code>edit</code></th><td>Applies an atomic edit script and returns any newly introduced diagnostics.</td></tr>
+          <tr><th scope="row"><code>check</code></th><td>Runs all 34 diagnostics, optionally applying quick fixes.</td></tr>
+          <tr><th scope="row"><code>render</code></th><td>Renders a floor plan, section, 3D view, room interior, or custom eye-level camera as an image.</td></tr>
+          <tr><th scope="row"><code>report</code></th><td>Returns room areas, element schedules, reachability graphs, and hours of sun.</td></tr>
+          <tr><th scope="row"><code>show</code></th><td>Highlights elements on the user's screen alongside a short message.</td></tr>
+          <tr><th scope="row"><code>review</code></th><td>Submits the active proposal (<code>action=submit</code>) or waits for human approval (<code>action=wait</code>).</td></tr>
+          <tr><th scope="row"><code>history</code></th><td>Inspects revision history, diffs, and undo state.</td></tr>
+          <tr><th scope="row"><code>export</code></th><td>Exports IFC4, DXF, GLB, USDZ, SVG, PDF, CSV, or PNG into the open file's folder.</td></tr>
+          <tr><th scope="row"><code>open</code></th><td>Opens or creates a <code>.kiwari</code> file when running headless.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>How Proposal Review Works</h2>
+      <ul>
+        <li>The agent's first <code>edit</code> starts a proposal branch. The active window highlights additions in green, edits in amber, and removals in red.</li>
+        <li>Calling <code>review</code> with <code>action=submit</code> marks the proposal ready for the architect.</li>
+        <li>You can accept all changes, accept selected elements, reject the proposal, or request revisions.</li>
+        <li>If you keep editing the main model in parallel, Kiwari rebases the proposal attribute by attribute and flags conflicts clearly.</li>
+      </ul>
+
+      <h2>Security Boundaries</h2>
+      <p style="color:var(--ink-muted);">
+        Through MCP tools an agent can only edit the open building and write exports into the open file's folder. It cannot open non-<code>.kiwari</code> files, write elsewhere, or run shell commands. Kiwari itself makes zero network connections.
+      </p>
+
+      <p style="margin-top:2rem;">
+        <a class="btn-secondary" href="https://github.com/karamage/kiwari/blob/main/docs/mcp.md">View docs/mcp.md on GitHub →</a>
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet">
+      <div class="footer-colophon" style="margin-top:0; border-top:0; padding-top:0;">
+        <span>KIWARI MCP SERVER GUIDE · MIT LICENSE</span>
+        <span><a href="../">Home</a> · <a href="language.html">Language Reference</a> · <a href="../ja/">日本語</a></span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

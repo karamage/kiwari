@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiwari（木割）— 建物をソースコードで設計する macOS BIM</title>
+  <meta name="description" content="建物を1行1要素のテキストで記述し、人とAIエージェントが提案レビューで設計するmacOSネイティブBIM。Swift 6・MCP・34項目の建築検査・Metal 3D歩行とIFC4/DXF書き出し対応。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="Kiwari Contributors">
+  <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+
+  <link rel="canonical" href="https://karamage.github.io/kiwari/ja/">
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/kiwari/ja/">
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/kiwari/">
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/kiwari/">
+
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="256x256" href="../images/icon.png">
+  <link rel="apple-touch-icon" href="../images/icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kiwari">
+  <meta property="og:title" content="Kiwari（木割）— 建物をソースコードとして設計する macOS BIM エディタ">
+  <meta property="og:description" content="1行1要素のテキストから平面図も3Dも生成。AIエージェントの提案を赤ペン差分のようにレビューし、34項目の検査とIFC4・DXF・USDZ書き出しまでこなすオープンソースBIM。">
+  <meta property="og:url" content="https://karamage.github.io/kiwari/ja/">
+  <meta property="og:image" content="https://karamage.github.io/kiwari/assets/og-ja.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kiwari macOS BIMエディタの画面。平面図、Metal 3Dモデル、AIエージェントによる引き戸と押入れの変更提案レビューを表示">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:locale:alternate" content="en_US">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kiwari（木割）— 建物をソースコードとして設計する macOS BIM">
+  <meta name="twitter:description" content="人とAIエージェントが提案レビューで一緒に建物を設計するSwift 6製オープンソースBIMエディタ。Claude Code・CodexのMCP接続とIFC4/DXF書き出しに対応。">
+  <meta name="twitter:image" content="https://karamage.github.io/kiwari/assets/og-ja.png">
+  <meta name="twitter:image:alt" content="Kiwari macOS BIMエディタの日本語UI画面">
+
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://karamage.github.io/kiwari/#website",
+        "name": "Kiwari",
+        "alternateName": ["木割", "Kiwari BIM"],
+        "url": "https://karamage.github.io/kiwari/ja/",
+        "inLanguage": ["ja", "en"]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://karamage.github.io/kiwari/#software",
+        "name": "Kiwari",
+        "alternateName": "木割",
+        "description": "建物を1行1要素のテキストファイルとして扱い、人とAIエージェントがプルリクエスト型の提案レビューで一緒に設計できるmacOSネイティブBIMエディタ。Swift 6製・外部依存なし。34種類の建築検査、Metal 3Dウォークスルーとハードウェアレイトレーシング、MCPサーバー、IFC4・DXF・USDZ・GLB・SVG・PDF・CSV・PNG書き出しを備えます。",
+        "url": "https://karamage.github.io/kiwari/ja/",
+        "codeRepository": "https://github.com/karamage/kiwari",
+        "downloadUrl": "https://github.com/karamage/kiwari",
+        "license": "https://opensource.org/licenses/MIT",
+        "applicationCategory": "DesignApplication",
+        "applicationSubCategory": "BIM・建築CAD",
+        "operatingSystem": "macOS 14.0+",
+        "softwareVersion": "0.1.0",
+        "programmingLanguage": "Swift",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "JPY"
+        },
+        "screenshot": [
+          "https://karamage.github.io/kiwari/images/review-ja.png",
+          "https://karamage.github.io/kiwari/images/walk.png",
+          "https://karamage.github.io/kiwari/images/interior.png",
+          "https://karamage.github.io/kiwari/images/section.png"
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Kiwari",
+            "item": "https://karamage.github.io/kiwari/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "日本語",
+            "item": "https://karamage.github.io/kiwari/ja/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://karamage.github.io/kiwari/ja/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "「建物をソースコードとして扱う」とはどういう仕組みですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Kiwariの建物データは1行1要素のプレーンテキスト(.kiwari)で保存されます。壁の取り合いや部屋の輪郭・面積は壁の接続関係から自動計算され、変更履歴はgit diffでそのまま読めます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Claude CodeやCodexなどのAIエージェントとはどう連携しますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Kiwari本体にMCPサーバー(kiwari mcp)を内蔵しています。アプリを開いている間は本人だけが開けるUnixソケット経由で表示中のウインドウに接続し、エージェントの変更は提案として平面図と3Dに色分け表示されます。アプリを開かずにファイルを直接編集することもできます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "どのCAD・BIM・3Dファイル形式に書き出せますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "IFC4、DXF、USDZ、GLB、SVG、A3図面一式のPDF、集計表のCSV、PNGの書き出しに対応しています。macOSアプリとkiwari CLIの両方から出力できます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "ビルドにXcodeや外部パッケージは必要ですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不要です。外部パッケージへの依存はなく、Metalシェーダも実行時に文字列からコンパイルします。macOS 14以降とSwift 6を含むCommand Line Toolsだけでビルドできます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "建築基準法のチェック機能は法適合の確認に使えますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "いいえ。Jで始まる建築基準法ルール(rules=jp)は設計初期に問題へ気づくための簡易チェックであり、正式な法適合確認や確認申請の代わりにはなりません。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へ移動</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="Kiwari ホーム">
+        <img src="../images/icon.png" alt="Kiwari アプリアイコン" width="28" height="28">
+        <span class="brand-name">Kiwari</span>
+        <span class="brand-code">図面番号 A-01 · 木割 BIM</span>
+      </a>
+      <nav class="site-nav" aria-label="メインナビゲーション">
+        <div class="nav-links">
+          <a href="#workbench">木割を試す</a>
+          <a href="#architecture">特徴</a>
+          <a href="#walkthrough">歩行と3D</a>
+          <a href="#capabilities">仕様と出力</a>
+          <a href="../docs/language.html">言語仕様</a>
+          <a href="../docs/mcp.html">MCP</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="nav-actions">
+          <a class="lang-switch" href="../" hreflang="en" lang="en">English</a>
+          <a class="gh-link" href="https://github.com/karamage/kiwari">GitHub</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="sheet">
+    <div class="sheet-strip" aria-label="仕様概要">
+      <span>KIWARI 0.1 · macOS 14以降 · SWIFT 6 · METAL · 外部依存なし</span>
+      <span class="tag-agent">青 = 人の編集 · 朱 = エージェントの提案</span>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">macOS ネイティブ・オープンソース BIM エディタ</p>
+          <h1 id="hero-title">建物をソースコードに。<br>人とAIエージェントで設計する。</h1>
+          <p class="hero-lead">
+            変更したいことを書くと、エージェントはプルリクエストのように<strong>提案</strong>を作ります。追加は緑、変更は橙、削除は赤で平面図とMetal 3Dに重なります。全部を承認しても、一部だけ取り込んでも、修正を頼んでもかまいません。承認するまで元のモデルは変わりません。
+          </p>
+
+          <div class="cmd-box" role="region" aria-label="ビルドと起動コマンド">
+            <div class="cmd-header">
+              <span>ソースからビルド (Command Line Tools のみ・Xcode不要)</span>
+              <button class="copy-btn" type="button" data-copy="install-cmd">コピー</button>
+            </div>
+            <pre class="cmd-pre"><code id="install-cmd">git clone https://github.com/karamage/kiwari.git &amp;&amp; cd kiwari
+Scripts/bundle.sh &amp;&amp; open dist/Kiwari.app</code></pre>
+          </div>
+
+          <div class="hero-meta">
+            <span>MITライセンス</span>
+            <span>34種類の建築検査</span>
+            <span>MCP内蔵 (Claude Code / Codex)</span>
+            <span>IFC4 · DXF · USDZ · GLB · PDF</span>
+          </div>
+
+          <div class="hero-actions">
+            <a class="btn-primary" href="https://github.com/karamage/kiwari">GitHubで見る</a>
+            <a class="btn-secondary" href="../docs/language.html">言語リファレンス (EN)</a>
+            <a class="btn-secondary" href="../docs/mcp.html">MCPガイド (EN)</a>
+          </div>
+        </div>
+
+        <figure class="figure-frame">
+          <picture>
+            <source srcset="../assets/review-ja.webp" type="image/webp">
+            <img src="../images/review-ja.png" alt="Kiwari macOS BIMエディタの日本語画面。LDKと和室の間を4枚引き戸に変更するAIエージェントの提案を平面図と3Dでレビューしている様子" width="1800" height="1087" fetchpriority="high" decoding="async">
+          </picture>
+          <figcaption class="figure-cap">
+            <span>FIG. 01 — 平面図・3Dでエージェントの提案をレビュー</span>
+            <span class="legend-row">
+              <span class="dot dot-added">追加</span>
+              <span class="dot dot-changed">変更</span>
+              <span class="dot dot-removed">削除</span>
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 01: Interactive Kiwari Workbench -->
+    <section id="workbench" class="section" aria-labelledby="workbench-title">
+      <div class="section-head">
+        <div class="section-index">01 / 木割を体験</div>
+        <div>
+          <h2 id="workbench-title">一間を決めれば建物が追従し、差分もそのまま読める</h2>
+          <p class="section-intro">
+            名前の由来は「木割(きわり)」です。柱間をひとつ決めれば各部の寸法が決まる大工の設計体系から取りました。下のスライダーで<code>ken</code>(一間)を動かし、エージェントの提案P1を切り替えると、ソースコードの式・部屋面積・平面図が連動する仕組みを確かめられます。
+          </p>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <div class="workbench-bar">
+          <div class="slider-group">
+            <label for="ken-slider">param ken</label>
+            <input id="ken-slider" type="range" min="1600" max="2100" step="10" value="1820" aria-describedby="ken-readout">
+            <span id="ken-readout" class="ken-readout" aria-live="polite">1820 mm</span>
+          </div>
+          <div class="proposal-controls" role="group" aria-label="提案の表示切替">
+            <button id="mode-base" class="seg-btn" type="button" aria-pressed="false">ベースモデル</button>
+            <button id="mode-proposal" class="seg-btn" type="button" aria-pressed="true">エージェント提案 P1</button>
+          </div>
+        </div>
+
+        <div class="workbench-body">
+          <div class="wb-code" aria-label="Kiwariソースコードの例">
+            <span id="cl-param" class="code-line is-param">param ken = 1820 "一間" min=1600 max=2100 step=10</span>
+            <span class="code-line">level L1 "1F" elevation=450 height=2600</span>
+            <span id="cl-wall-s" class="code-line">wall  S  level=L1 from=(0,0) to=(ken*4,0) type=exterior  # 7280 mm</span>
+            <span id="cl-win" class="code-line">window WN1 in=S at=ken*1.25 width=2560 height=2100 sill=0  # at 2275</span>
+            <span class="code-line">room  LDK "LDK" level=L1 at=(ken*2.5,ken) use=ldk</span>
+            <span class="code-line is-comment"># 提案 P1: 西側に書斎を仕切る間仕切り壁と扉を追加</span>
+            <span id="cl-prop-wall" class="code-line is-added">+ wall  P1 level=L1 from=(ken,0) to=(ken,ken*2.5)</span>
+            <span id="cl-prop-door" class="code-line is-added">+ door  D1 in=P1 at=ken*1.4 width=800 side=right</span>
+            <span id="cl-prop-room" class="code-line is-added">+ room  ST "書斎" level=L1 at=(ken*0.5,ken) use=study</span>
+          </div>
+
+          <div class="wb-plan">
+            <div class="plan-svg-wrap">
+              <svg id="kiwari-plan-svg" viewBox="0 0 560 350" role="img" aria-label="一間パラメータとエージェント提案に連動して伸縮する建築平面図"></svg>
+            </div>
+            <div class="wb-status">
+              <span id="wb-status-text" class="status-prop">提案 P1 レビュー中: +壁 1  +扉 1  +部屋 1 · 検査 0 エラー</span>
+              <span id="wb-area-text">延床 33.1 m² · 柱間 1820 mm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: Core Guarantees -->
+    <section id="architecture" class="section" aria-labelledby="architecture-title">
+      <div class="section-head">
+        <div class="section-index">02 / 設計思想</div>
+        <div>
+          <h2 id="architecture-title">図面とコードを分断しない4つの仕組み</h2>
+          <p class="section-intro">
+            壁の取り合いは自動で処理され、部屋の輪郭と面積は壁のトポロジから求まり、階段は上の床に穴を開けます。テキストから全要素を約20ミリ秒で再構築するため、モデル内部の不整合が残りません。
+          </p>
+        </div>
+      </div>
+
+      <div class="spec-grid">
+        <article class="spec-cell">
+          <div class="spec-num">01 · 統一された編集スクリプト</div>
+          <h3>編集方法はひとつ</h3>
+          <p>
+            壁のドラッグも、クイックフィックスも、エージェントのツール呼び出しも、<code>move E by=(910,0)</code>のような同じ短いスクリプトになります。どの変更も読めて、取り消せて、誰が行ったか分かります。人は青、エージェントは図面の赤ペンにならって朱で示します。
+          </p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-num">02 · 34種類の自動検査</div>
+          <h3>建物のコンパイラ</h3>
+          <p>
+            描いている間に34種類の検査が走ります。隣の壁まで40mm足りない壁、ソファに当たる扉、窓のない寝室、入れない部屋などを見つけ、多くは修正案も出します。エージェントにも編集のたびに同じ診断結果が返るため、人が確認する前に自分で直します。
+          </p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-num">03 · 視覚と選択を共有するMCP</div>
+          <h3>見て判断するエージェント</h3>
+          <p>
+            <code>render</code>ツールで平面図、断面図、3D、室内の画像をエージェントに渡せます。選択中の要素も<code>context</code>で伝わるため「<em>これ</em>を広げて」で通じます。エージェントが<code>show</code>で画面上の要素を指し示すこともできます。
+          </p>
+        </article>
+
+        <article class="spec-cell">
+          <div class="spec-num">04 · 式を壊さない操作</div>
+          <h3>マウスで描いても式が残る</h3>
+          <p>
+            <code>(ken*4,0)</code>と書かれた角に新しい壁をつなぐと、新しい壁にも数値ではなく<code>(ken*4,0)</code>がそのまま書き込まれます。変更していない行の書式やコメントも保存時にそのまま保たれます。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 03: Walkthrough & Ray Tracing -->
+    <section id="walkthrough" class="section" aria-labelledby="walkthrough-title">
+      <div class="section-head">
+        <div class="section-index">03 / 歩行と可視化</div>
+        <div>
+          <h2 id="walkthrough-title">図面の中を目の高さで歩く</h2>
+          <p class="section-intro">
+            キッチンから庭は見えるでしょうか。<strong>歩く</strong>(<code>⌘4</code>)を押すと平面図から壁が立ち上がり、立ちたい場所を選ぶとその位置の目の高さまで降ります。WASDや矢印キーで歩き、ドラッグで見回し、Spaceでおまかせの案内を始められます。扉は近づくと開き、階段で上の階へ行けます。歩いている間の編集も自分のもの・エージェントのものともにその場で反映されます。
+          </p>
+        </div>
+      </div>
+
+      <div class="fig-pair">
+        <figure class="figure-frame">
+          <picture>
+            <source srcset="../assets/walk-model.webp" type="image/webp">
+            <img src="../images/walk-model.png" alt="木造住宅モデルの鳥瞰カットに各部屋の朱色の視点ピンを表示したウォークスルー開始画面" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="figure-cap">
+            <span>FIG. 02 — モデル上で立つ場所を選ぶ</span>
+            <span>⌘4 歩くモード</span>
+          </figcaption>
+        </figure>
+
+        <figure class="figure-frame">
+          <picture>
+            <source srcset="../assets/walk.webp" type="image/webp">
+            <img src="../images/walk.png" alt="キッチンの目の高さからダイニングと庭を見通したウォークスルー画面と右下の現在地ミニ平面図" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="figure-cap">
+            <span>FIG. 03 — キッチンから見た庭</span>
+            <span>日時指定の太陽と空</span>
+          </figcaption>
+        </figure>
+
+        <figure class="figure-frame">
+          <picture>
+            <source srcset="../assets/interior.webp" type="image/webp">
+            <img src="../images/interior.png" alt="KiwariのMetalハードウェアレイトレーシングで生成した室内のパストレーシングパース" width="1200" height="750" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="figure-cap">
+            <span>FIG. 04 — ハードウェアレイトレーシングの室内パース</span>
+            <span>METAL PATH TRACER</span>
+          </figcaption>
+        </figure>
+
+        <figure class="figure-frame">
+          <picture>
+            <source srcset="../assets/section.webp" type="image/webp">
+            <img src="../images/section.png" alt="2階建て住宅のリアルタイム断面図。家具、建具、屋根勾配と壁断面を表示" width="1200" height="750" loading="lazy" decoding="async">
+          </picture>
+          <figcaption class="figure-cap">
+            <span>FIG. 05 — リアルタイム断面切り開き</span>
+            <span>STENCIL SOLID FILL</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Section 04: Capabilities & Limits -->
+    <section id="capabilities" class="section" aria-labelledby="capabilities-title">
+      <div class="section-head">
+        <div class="section-index">04 / 仕様一覧</div>
+        <div>
+          <h2 id="capabilities-title">できることと 0.1 の制限</h2>
+          <p class="section-intro">
+            Foundation、Metal、CoreGraphicsだけで構築されたmacOSアプリとCLIバイナリに、作図から書き出しまでを収めています。
+          </p>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <tbody>
+          <tr>
+            <th scope="row">描く</th>
+            <td>壁、扉、窓、柱、梁、床、屋根(陸・片流れ・切妻・寄棟)、階段、手すり、ブロック、部屋、家具、コメント。吸着、数値入力、階の複製。</td>
+          </tr>
+          <tr>
+            <th scope="row">見る</th>
+            <td>平面図と4× MSAAのMetal 3D、断面、階ごとの切り開き、緯度経度と日時を指定した日射計算、目の高さでの歩行、ハードウェアレイトレーシングのパース。</td>
+          </tr>
+          <tr>
+            <th scope="row">検査する</th>
+            <td>形状・動線・クリアランス・採光の34項目とクイックフィックス。建築基準法の簡易チェック(<code>rules=jp</code>、任意)。</td>
+          </tr>
+          <tr>
+            <th scope="row">書き出す</th>
+            <td><strong>IFC4</strong>、<strong>DXF</strong>、<strong>USDZ</strong>、<strong>GLB</strong>、<strong>SVG</strong>、A3図面一式の<strong>PDF</strong>、集計表の<strong>CSV</strong>、<strong>PNG</strong>。</td>
+          </tr>
+          <tr>
+            <th scope="row">自動化する</th>
+            <td><code>kiwari</code> CLI: <code>check</code> <code>fix</code> <code>fmt</code> <code>edit</code> <code>diff --render</code> <code>render</code> <code>export</code> <code>mcp</code>。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul class="limits-list" aria-label="バージョン0.1の制限事項">
+        <li>建築基準法のチェック(<code>J…</code>)は簡易的なものです。問題に早く気づくための目安であり、法適合の確認にはなりません。</li>
+        <li>IFC4とDXFは書き出しのみで、読み込みはまだ実装していません。</li>
+        <li>壁は直線のみ、寄棟屋根は凸形の輪郭に限ります。設備設計や構造計算の機能はありません。</li>
+        <li>1つのファイルを同時に編集できる人は1人です(エージェントは同時に加われます)。複数人ではGitで共有してください。</li>
+        <li>署名はアドホックのため、当面は<code>Scripts/bundle.sh</code>で手元ビルドして利用してください。</li>
+      </ul>
+    </section>
+
+    <!-- Section 05: MCP & CI -->
+    <section id="mcp" class="section" aria-labelledby="mcp-title">
+      <div class="section-head">
+        <div class="section-index">05 / MCP と CI</div>
+        <div>
+          <h2 id="mcp-title">Claude Code・Codex 接続と CI での自動検査</h2>
+          <p class="section-intro">
+            右側のエージェントパネルはお使いのClaude Code CLIをそのまま動かします。ほかのMCPクライアントもローカルのUnixソケット経由で接続でき、CIパイプラインから建物の検査と差分レンダリングを実行できます。
+          </p>
+        </div>
+      </div>
+
+      <div class="code-pair">
+        <div class="code-panel">
+          <h3>MCPクライアントを接続する</h3>
+          <p>アプリを開いている間は表示中のウインドウに接続します。アプリを開かずに<code>kiwari mcp house.kiwari</code>でファイルを直接編集することもできます。</p>
+          <div class="cmd-box">
+            <div class="cmd-header">
+              <span>Claude Code / Codex CLI</span>
+              <button class="copy-btn" type="button" data-copy="mcp-cmd">コピー</button>
+            </div>
+            <pre class="cmd-pre"><code id="mcp-cmd">claude mcp add kiwari -- "$PWD/dist/Kiwari.app/Contents/Helpers/kiwari" mcp
+codex  mcp add kiwari -- "$PWD/dist/Kiwari.app/Contents/Helpers/kiwari" mcp</code></pre>
+          </div>
+          <p><a href="../docs/mcp.html">MCPツール一覧を読む (英語) →</a></p>
+        </div>
+
+        <div class="code-panel">
+          <h3>CIで建物の変更をレビューする</h3>
+          <p><code>check</code>は<code>file:line: severity code: message</code>形式で診断を出力し、エラー時に非ゼロ終了します。<code>--strict</code>を付けると警告も失敗扱いになります。</p>
+          <div class="cmd-box">
+            <div class="cmd-header">
+              <span>GitHub Actions / CI</span>
+              <button class="copy-btn" type="button" data-copy="ci-cmd">コピー</button>
+            </div>
+            <pre class="cmd-pre"><code id="ci-cmd">- run: kiwari check --strict house.kiwari
+- run: kiwari diff main.kiwari house.kiwari --render diff.png</code></pre>
+          </div>
+          <p><a href="https://github.com/karamage/kiwari/blob/main/docs/architecture.md">内部設計ドキュメントを読む (英語) →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 06: FAQ -->
+    <section id="faq" class="section" aria-labelledby="faq-title">
+      <div class="section-head">
+        <div class="section-index">06 / よくある質問</div>
+        <div>
+          <h2 id="faq-title">よくある質問</h2>
+          <p class="section-intro">データ形式、AIエージェント連携の安全性、ビルド環境についての回答です。</p>
+        </div>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>「建物をソースコードとして扱う」とはどういう仕組みですか？</summary>
+          <div class="faq-answer">
+            <p>Kiwariの建物データは1行1要素のプレーンテキスト(<code>.kiwari</code>)で保存されます。壁の取り合いや部屋の輪郭・面積は壁の接続関係から自動計算され、変更履歴は<code>git diff</code>でそのまま読めます。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>Claude CodeやCodexなどのAIエージェントとはどう連携しますか？</summary>
+          <div class="faq-answer">
+            <p>Kiwari本体にMCPサーバー(<code>kiwari mcp</code>)を内蔵しています。アプリを開いている間は本人だけが開けるUnixソケット経由で表示中のウインドウに接続し、エージェントの変更は提案として平面図と3Dに色分け表示されます。アプリを開かずにファイルを直接編集することもできます。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>どのCAD・BIM・3Dファイル形式に書き出せますか？</summary>
+          <div class="faq-answer">
+            <p>IFC4、DXF、USDZ、GLB、SVG、A3図面一式のPDF、集計表のCSV、PNGの書き出しに対応しています。macOSアプリと<code>kiwari</code> CLIの両方から出力できます。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>ビルドにXcodeや外部パッケージは必要ですか？</summary>
+          <div class="faq-answer">
+            <p>不要です。外部パッケージへの依存はなく、Metalシェーダも実行時に文字列からコンパイルします。macOS 14以降とSwift 6を含むCommand Line Toolsだけでビルドできます。</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary>建築基準法のチェック機能は法適合の確認に使えますか？</summary>
+          <div class="faq-answer">
+            <p>いいえ。<code>J</code>で始まる建築基準法ルール(<code>rules=jp</code>)は設計初期に問題へ気づくための簡易チェックであり、正式な法適合確認や確認申請の代わりにはなりません。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="sheet">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h3>Kiwari（木割）</h3>
+          <p style="margin:0; max-width:40ch;">
+            建物をソースコードとして扱い、人とAIエージェントが一緒に設計する、外部依存なしのSwift 6製macOS BIMエディタ。
+          </p>
+        </div>
+        <div class="footer-col">
+          <h3>ドキュメント</h3>
+          <ul class="footer-links">
+            <li><a href="../docs/language.html">言語リファレンス (英語)</a></li>
+            <li><a href="../docs/mcp.html">エージェントとMCP (英語)</a></li>
+            <li><a href="https://github.com/karamage/kiwari/blob/main/docs/architecture.md">設計ドキュメント (英語)</a></li>
+            <li><a href="https://github.com/karamage/kiwari/blob/main/CONTRIBUTING.md">開発に参加する (英語)</a></li>
+            <li><a href="../llms.txt">llms.txt (AI向け概要)</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>プロジェクト</h3>
+          <ul class="footer-links">
+            <li><a href="https://github.com/karamage/kiwari">GitHub リポジトリ</a></li>
+            <li><a href="https://github.com/karamage/kiwari/tree/main/Examples">建物のサンプル (.kiwari)</a></li>
+            <li><a href="https://github.com/karamage/kiwari/blob/main/CHANGELOG.md">変更履歴</a></li>
+            <li><a href="https://github.com/karamage/kiwari/issues">Issue トラッカー</a></li>
+            <li><a href="../" hreflang="en" lang="en">English Page</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-colophon">
+        <span>MIT LICENSE · KIWARI 0.1</span>
+        <span>縮尺 1:100 · 単位 MM · 外部アセット依存ゼロ</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/kiwari-demo.js" defer></script>
+</body>
+</html>
