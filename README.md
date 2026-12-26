@@ -24,10 +24,10 @@ One element per line. Walls join by themselves, rooms find their own outline and
 
 ## Try it
 
-You need macOS 14 or later and the Swift 6 toolchain. Command Line Tools are enough; Xcode is not required.
+You need macOS 14 or later and the Swift 6 toolchain (developed and tested with 6.3 on macOS 26). Command Line Tools are enough; Xcode is not required.
 
 ```sh
-git clone <this repository> && cd kiwari
+git clone https://github.com/karamage/kiwari.git && cd kiwari
 Scripts/bundle.sh && open dist/Kiwari.app
 ```
 

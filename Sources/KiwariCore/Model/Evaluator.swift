@@ -26,8 +26,17 @@ public final class Evaluator {
     private let document: Document
     private var memo: [Key: Result<Value, EvaluationError>] = [:]
     private var visiting: [Key] = []
+    private var depth = 0
+    /// 10 km. Beyond this it is a typing mistake, and exporters would choke on it.
+    public static let limit = 1e7
 
     public init(_ document: Document) { self.document = document }
+
+    /// Tasks run on 512 KB of stack. Release builds never get near it; debug frames are fifteen times larger.
+    private static var hasStack: Bool {
+        let t = pthread_self(), end = UInt(bitPattern: pthread_get_stackaddr_np(t)) - UInt(pthread_get_stacksize_np(t))
+        return withUnsafeTemporaryAllocation(byteCount: 1, alignment: 1) { UInt(bitPattern: $0.baseAddress!) > end + 96 * 1024 }
+    }
 
     /// Value of `attr` on element `id`: explicit, derived (`length`, `angle`, `top`), or schema default.
     public func value(_ id: String, _ attr: String) throws(EvaluationError) -> Value? {
@@ -40,6 +49,8 @@ public final class Evaluator {
             let loop = (visiting[i...] + [key]).map { "\($0.id).\($0.attr)" }.joined(separator: " → ")
             throw EvaluationError(message: "circular reference \(loop)", ja: "循環参照: \(loop)")
         }
+        // Values are remembered, so only long chains of forward references get here.
+        guard depth < 120, Self.hasStack else { throw EvaluationError(message: "references are nested too deeply", ja: "参照の連鎖が深すぎます") }
         visiting.append(key)
         defer { visiting.removeLast() }
         do {
@@ -84,13 +95,21 @@ public final class Evaluator {
     private func coerce(_ v: Value, _ t: AttrType, _ attr: String) throws(EvaluationError) -> Value {
         switch (t, v) {
         case (.number, .number(let n)) where !n.isFinite: throw EvaluationError(message: "\(attr) is not a finite number", ja: "\(attr) が有限の数値になりません")
+        case (.number, .number(let n)) where abs(n) > Self.limit: throw tooLarge(attr)
+        case (.point, .point(let p)) where !fits(p): throw tooLarge(attr)
+        case (.points, .points(let p)) where !p.allSatisfy(fits): throw tooLarge(attr)
+        case (.polygons, .polygons(let p)) where !p.allSatisfy({ $0.allSatisfy(fits) }): throw tooLarge(attr)
         case (.number, .number), (.point, .point), (.string, .text), (.points, .points), (.polygons, .polygons), (.bool, .word): return v
         case (.polygons, .points(let p)) where p.isEmpty: return .polygons([])
         default: throw EvaluationError(message: "\(attr) should be \(t.name)", ja: "\(attr) は \(t.name) で指定してください")
         }
     }
 
+    private func fits(_ p: Vec2) -> Bool { abs(p.x) <= Self.limit && abs(p.y) <= Self.limit }
+    private func tooLarge(_ attr: String) -> EvaluationError { EvaluationError(message: "\(attr) is out of range; the limit is 10 km", ja: "\(attr) が範囲外です（上限は 10 km）") }
+
     public func evaluate(_ x: Expr) throws(EvaluationError) -> Value {
+        depth += 1; defer { depth -= 1 }
         func num(_ e: Expr) throws(EvaluationError) -> Double {
             guard case .number(let v) = try evaluate(e) else {
                 throw EvaluationError(message: "'\(e.source)' is not a number", ja: "'\(e.source)' は数値ではありません")

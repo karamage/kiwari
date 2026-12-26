@@ -51,6 +51,29 @@ wall W level=L1 from=(0,2730) to=(0,0) type=exterior thickness=150
             _ = Checker.check(Compiled(d))
         }
     }
+    @Test func deepExpressionsAreRefused() async throws {
+        let n = 100_000, chain = (1...3000).map { "param p\($0) = \($0 < 3000 ? "p\($0 + 1)" : "1") + 1" }.joined(separator: "\n")
+        for s in [String(repeating: "(", count: n) + "1" + String(repeating: ")", count: n), String(repeating: "-", count: n) + "a", String(repeating: "abs(", count: n), String(repeating: "[", count: n), "1" + String(repeating: "+1", count: n), "1" + String(repeating: "*2", count: n)] {
+            #expect(!Document.parse("param a = \(s)").1.isEmpty)
+        }
+        // On a small stack, like the ones agents' requests run on.
+        let left = await Task.detached { Checker.check(Compiled(Document.parse(chain).0)).count }.value
+        #expect(left > 0)
+        #expect(try doc("param a = 1+2+3*(4+5)-min(6,7)/(8+9*(1+2))").elements.count == 1)
+    }
+    /// Every number in the language at its extremes: nothing may crash, whatever is drawn or exported.
+    @Test(arguments: Schema.kinds.map(\.kind)) func extremeNumbers(_ kind: Kind) throws {
+        let base = try doc("param ken = 1820\n" + box + "\nlevel L2 elevation=3000 height=3000\nwall W1 level=L1 from=(0,5000) to=(9100,5000)"), k = Schema.spec(kind)
+        guard kind != .param, case let sample = Document.parse(k.example).0, let e = sample.elements.first else { return }
+        for a in k.attrs where a.type == .number {
+            for v in ["0", "-1", "0.001", "10000000", "-10000000", "99999999999999999999999999"] {
+                var one = e; one[a.name] = .number(Double(v)!)
+                let c = Compiled(Document.parse(base.source + "\n" + one.source).0)
+                _ = Checker.check(c); _ = IFCExporter.export(c); _ = GLBExporter.export(c)
+                for l in c.building.levels { if let p = PlanDrawing(c, level: l.id) { _ = SVGExporter.export(p); _ = DXFExporter.export(p) } }
+            }
+        }
+    }
     @Test func evaluatesReferencesAndFindsCycles() throws {
         let d = try doc("level L1 height=3000\nwall W1 level=L1 from=(0,0) to=(W2.length,0)\nwall W2 level=L1 from=(0,0) to=(0,4000)")
         let e = Evaluator(d)

@@ -80,6 +80,15 @@ func lex(_ text: String) throws -> [Lexeme] {
 struct Parser {
     var tokens: [Lexeme]
     var pos = 0
+    /// Everything downstream walks expressions recursively, so a hostile file must not make them deep.
+    static let maxDepth = 64
+    private var depth = 0
+    /// Height of the expression parsed last.
+    private var height = 0
+    private mutating func grow(_ h: Int) throws {
+        height = h + 1
+        if height > Self.maxDepth { throw SyntaxError(line, "expression is too complex; split it into params", ja: "式が複雑すぎます。param に分けてください") }
+    }
 
     init(_ text: String) throws { tokens = try lex(text) }
     init(tokens: [Lexeme]) { self.tokens = tokens }
@@ -106,20 +115,24 @@ struct Parser {
 
     mutating func expression() throws -> Expr {
         var e = try term()
-        while case .symbol(let c) = current.token, c == "+" || c == "-" { advance(); e = .binary(c, e, try term()) }
+        while case .symbol(let c) = current.token, c == "+" || c == "-" { advance(); let h = height; e = .binary(c, e, try term()); try grow(max(h, height)) }
         return e
     }
     private mutating func term() throws -> Expr {
         var e = try factor()
-        while case .symbol(let c) = current.token, c == "*" || c == "/" { advance(); e = .binary(c, e, try factor()) }
+        while case .symbol(let c) = current.token, c == "*" || c == "/" { advance(); let h = height; e = .binary(c, e, try factor()); try grow(max(h, height)) }
         return e
     }
     private mutating func factor() throws -> Expr {
         let l = line
+        depth += 1; defer { depth -= 1 }
+        try grow(depth - 1)
+        height = 1
         switch current.token {
         case .symbol("-"):
             advance()
             let e = try factor()
+            try grow(height)
             if case .number(let v) = e { return .number(-v) }
             return .negate(e)
         case .number(let v): advance(); return .number(v)
@@ -129,8 +142,9 @@ struct Parser {
             if isSymbol("("), !current.spaceBefore {
                 advance()
                 var args: [Expr] = []
-                if !isSymbol(")") { repeat { args.append(try expression()) } while accept(",") }
-                try expect(")")
+                var h = 0
+                if !isSymbol(")") { repeat { args.append(try expression()); h = max(h, height) } while accept(",") }
+                try expect(")"); try grow(h)
                 return .call(w, args)
             }
             var path = [w]
@@ -144,22 +158,22 @@ struct Parser {
             advance()
             let a = try expression()
             if accept(",") {
-                let b = try expression()
-                try expect(")")
+                let h = height, b = try expression()
+                try expect(")"); try grow(max(h, height))
                 return .point(a, b)
             }
             try expect(")")
             return a
         case .symbol("["):
             advance()
-            var items: [Expr] = []
+            var items: [Expr] = [], h = 0
             while !isSymbol("]") {
                 if atEnd { throw SyntaxError(l, "'[' is never closed", ja: "'[' が閉じられていません") }
                 // List items are whitespace separated, so `[(0,0) (1,0)]` must not read as a call or product.
-                items.append(try expression())
+                items.append(try expression()); h = max(h, height)
                 _ = accept(",")
             }
-            advance()
+            advance(); try grow(h)
             return .list(items)
         default: throw SyntaxError(l, "expected a value but found \(describe(current.token))", ja: "値が必要です（\(describe(current.token)) がありました）")
         }

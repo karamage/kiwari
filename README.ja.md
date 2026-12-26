@@ -24,10 +24,10 @@ room  LDK "LDK" level=L1 at=(ken,ken) use=ldk
 
 ## 使ってみる
 
-macOS 14 以降と Swift 6 のツールチェーンが必要です。Command Line Tools だけで足り、Xcode は要りません。
+macOS 14 以降と Swift 6 のツールチェーンが必要です(開発と動作確認は macOS 26・Swift 6.3)。Command Line Tools だけで足り、Xcode は要りません。
 
 ```sh
-git clone <このリポジトリ> && cd kiwari
+git clone https://github.com/karamage/kiwari.git && cd kiwari
 Scripts/bundle.sh && open dist/Kiwari.app
 ```
 
