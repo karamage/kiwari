@@ -53,19 +53,23 @@ import KiwariRender
     @Test func nothingToWalkIn() throws { let s = Store(try Document(source: "level L1\n")); s.startWalk(); #expect(s.walk == nil) }
 
     /// The whole way with a real view: plan, model, room, and back. Set KIWARI_SNAPSHOTS=folder to look at it.
-    @Test func fromThePlanIntoTheKitchen() async throws {
+    /// `calm` is the system setting "Reduce motion": no drawing on top and no flight, but the same way in and out.
+    @Test(arguments: [false, true]) func fromThePlanIntoTheKitchen(calm: Bool) async throws {
         let s = try house()
         let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 720), styleMask: [.titled], backing: .buffered, defer: false)
         guard let v = SceneView(s) else { return } // no GPU on this machine
-        v.frame = win.contentView!.bounds; win.contentView = v
+        v.calm = calm; v.frame = win.contentView!.bounds; win.contentView = v
         try await Task.sleep(for: .milliseconds(200))
         s.startWalk(); v.beginWalk()
-        let w = try #require(s.walk), paper = try #require(v.subviews.first as? PlanVeil, "the drawing covers the view at once"), before = paper.top
-        // The panels close and the view grows. Swapping views during layout once crashed the app.
-        v.setFrameSize(NSSize(width: 600, height: 720)); #expect(v.subviews == [paper] && paper.top.distance > before.distance)
-        v.setFrameSize(NSSize(width: 1280, height: 720)); try await Task.sleep(for: .milliseconds(100))
+        let w = try #require(s.walk)
+        if calm { #expect(v.subviews.isEmpty) } else {
+            let paper = try #require(v.subviews.first as? PlanVeil, "the drawing covers the view at once"), before = paper.top
+            // The panels close and the view grows. Swapping views during layout once crashed the app.
+            v.setFrameSize(NSSize(width: 600, height: 720)); #expect(v.subviews == [paper] && paper.top.distance > before.distance)
+            v.setFrameSize(NSSize(width: 1280, height: 720))
+        }
         // Display links do not fire for a window nobody sees, so the test asks for the frames.
-        for _ in 0..<100 where w.markers.isEmpty { v.draw(v.bounds); try await Task.sleep(for: .milliseconds(40)) }
+        #expect(try await eventually { v.draw(v.bounds); return !w.markers.isEmpty && v.shot.style.lifelike })
         let names = Set(w.markers.map(\.title)); #expect(names.isSuperset(of: [L("Kitchen", "キッチン"), L("Living", "リビング"), "和室"]) && !names.contains("主寝室"), "\(names)")
         #expect(w.markers.allSatisfy { v.bounds.contains($0.at) } && v.subviews.isEmpty)
         try await snap(v, WalkOverlay(store: s, walk: w), "app-choosing")
@@ -76,18 +80,18 @@ import KiwariRender
             t == .leftMouseDown ? v.mouseDown(with: e) : v.mouseUp(with: e)
         }
         #expect(w.phase == .walking && w.place.room == "LDK", "\(w.place)")
+        if calm { v.draw(v.bounds); #expect(v.shot.style.clip == nil, "there at once") }
         for i in 0..<400 where v.shot.style.clip != nil { v.draw(v.bounds); try await Task.sleep(for: .milliseconds(10)); if i % 10 == 9 { try await snap(v, EmptyView(), "app-enter\(i / 10)") } }
         try await snap(v, WalkOverlay(store: s, walk: w), "app-walking")
         #expect(v.shot.style.clip == nil && v.shot.style.lifelike)
         func key(_ c: UInt16, _ t: NSEvent.EventType) { let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: win.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: c)!; t == .keyDown ? v.keyDown(with: e) : v.keyUp(with: e) }
         key(13, .keyDown); #expect(w.keys == [.forward]); key(13, .keyUp); #expect(w.keys.isEmpty)
         key(53, .keyDown); #expect(w.phase == .choosing); key(53, .keyDown); #expect(s.walk == nil)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(!v.shot.style.lifelike && v.subviews.isEmpty)
+        #expect(try await eventually { !v.shot.style.lifelike } && v.subviews.isEmpty)
     }
     private static var pictures: Renderer?
     private func snap<O: View>(_ v: SceneView, _ overlay: O, _ name: String) async throws {
-        guard let d = ProcessInfo.processInfo.environment["KIWARI_SNAPSHOTS"] else { return }
+        guard v.calm != true, let d = ProcessInfo.processInfo.environment["KIWARI_SNAPSHOTS"] else { return }
         let s = v.shot, size = v.bounds.size
         if Self.pictures == nil, let r = try? Renderer() {
             var o = SolidOptions(); o.ceilings = true; o.movable = true

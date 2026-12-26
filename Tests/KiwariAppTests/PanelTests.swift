@@ -4,6 +4,13 @@ import Testing
 import KiwariCore
 @testable import KiwariApp
 
+/// Waits for something the main thread does later. Other tests share that thread, so a fixed pause is not enough on a slow machine.
+@MainActor func eventually(_ seconds: Double = 15, _ done: () -> Bool) async throws -> Bool {
+    let end = ContinuousClock.now + .seconds(seconds)
+    while !done() { if ContinuousClock.now > end { return false }; try await Task.sleep(for: .milliseconds(20)) }
+    return true
+}
+
 /// Lays out and draws every panel. Set KIWARI_SNAPSHOTS=folder to look at the pictures.
 @Suite @MainActor struct PanelTests {
     func draw<V: View>(_ v: V, _ name: String, _ w: CGFloat, _ h: CGFloat) throws {
@@ -26,10 +33,11 @@ import KiwariCore
         guard let v = SceneView(s) else { return } // no GPU on this machine
         let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
         v.frame = NSRect(x: 0, y: 0, width: 400, height: 300); win.contentView = v
+        #expect(try await eventually { v.frames > 0 })
+        // Let frames that are already on their way pass, so the next one comes from the selection.
         try await Task.sleep(for: .milliseconds(300))
-        let first = v.frames; #expect(first > 0)
-        s.selection = ["S"]; try await Task.sleep(for: .milliseconds(300))
-        #expect(v.frames > first)
+        let first = v.frames; s.selection = ["S"]
+        #expect(try await eventually { v.frames > first })
     }
     @Test func inspectors() throws {
         let s = try store()

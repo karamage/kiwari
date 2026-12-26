@@ -22,6 +22,9 @@ final class SceneView: MTKView {
     private var doll = Camera(target: .zero, distance: 20, yaw: -90, pitch: 60), descent: Float = 0, dollLevel: String?
     private var intro: (from: Camera, start: CFTimeInterval)?, veil: PlanVeil?
     private var lastTick: CFTimeInterval = 0, lit = "", walked = -1
+    /// Whether to skip camera flights; nil follows the system setting. Tests cover both, whatever the machine is set to.
+    var calm: Bool?
+    private var isCalm: Bool { calm ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     init?(_ s: Store) {
         guard let r = try? Renderer() else { return nil }
@@ -209,7 +212,7 @@ final class SceneView: MTKView {
     /// Lays the drawing over the model and lets the walls grow out of it.
     private func open() {
         fitDoll()
-        guard let top = topCamera(), !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, store.walk?.phase == .choosing else { return }
+        guard let top = topCamera(), !isCalm, store.walk?.phase == .choosing else { return }
         camera = top
         intro = (top, CACurrentMediaTime())
         var o = PlanDrawing.Options(); o.notes = false
@@ -240,7 +243,7 @@ final class SceneView: MTKView {
 
         let goal: Float = w.phase == .walking ? 1 : 0
         if descent != goal {
-            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { descent = goal }
+            if isCalm { descent = goal }
             else if goal == 1 { descent = min(1, descent + Float(dt / 2.1)) } else {
                 if descent == 1, store.level != w.place.level || dollLevel != w.place.level { dollLevel = w.place.level; fitDoll(); store.level = w.place.level }
                 descent = max(0, descent - Float(dt / 1.2))
