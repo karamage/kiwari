@@ -1,0 +1,95 @@
+# A small two-storey office on a structural bay of `bay`.
+# Columns carry the building, so interior walls are free to move.
+project "Bay Office" author="Kiwari"
+
+param bay = 6000 "structural bay" min=5000 max=7500 step=100
+param dep = 9000 "depth" min=7500 max=11000 step=100
+param h = 3600 "storey height" min=3200 max=4200 step=50
+
+site boundary=[(-4000,-6000) (bay*3+4000,-6000) (bay*3+4000,dep+4000) (-4000,dep+4000)] coverage=60 far=200
+level L1 "1F" elevation=150 height=h ceiling=2800
+level L2 "2F" elevation=L1.elevation+h height=h ceiling=2800
+
+grid A "A" from=(0,-3000) to=(0,dep+1500)
+grid B "B" from=(bay,-3000) to=(bay,dep+1500)
+grid C "C" from=(bay*2,-3000) to=(bay*2,dep+1500)
+grid D "D" from=(bay*3,-3000) to=(bay*3,dep+1500)
+grid G1 "1" from=(-3000,0) to=(bay*3+1500,0)
+grid G2 "2" from=(-3000,dep) to=(bay*3+1500,dep)
+
+# --- structure
+column CA1 level=L1 at=(0,0) width=350 depth=350 material=concrete
+column CB1 level=L1 at=(bay,0) width=350 depth=350 material=concrete
+column CC1 level=L1 at=(bay*2,0) width=350 depth=350 material=concrete
+column CD1 level=L1 at=(bay*3,0) width=350 depth=350 material=concrete
+column CA2 level=L1 at=(0,dep) width=350 depth=350 material=concrete
+column CB2 level=L1 at=(bay,dep) width=350 depth=350 material=concrete
+column CC2 level=L1 at=(bay*2,dep) width=350 depth=350 material=concrete
+column CD2 level=L1 at=(bay*3,dep) width=350 depth=350 material=concrete
+column DA1 level=L2 at=(0,0) width=350 depth=350 material=concrete
+column DB1 level=L2 at=(bay,0) width=350 depth=350 material=concrete
+column DC1 level=L2 at=(bay*2,0) width=350 depth=350 material=concrete
+column DD1 level=L2 at=(bay*3,0) width=350 depth=350 material=concrete
+column DA2 level=L2 at=(0,dep) width=350 depth=350 material=concrete
+column DB2 level=L2 at=(bay,dep) width=350 depth=350 material=concrete
+column DC2 level=L2 at=(bay*2,dep) width=350 depth=350 material=concrete
+column DD2 level=L2 at=(bay*3,dep) width=350 depth=350 material=concrete
+
+# --- 1F: glazed south front, solid sides
+wall S1 level=L1 from=(0,0) to=(bay*3,0) type=glass thickness=80
+wall E1 level=L1 from=(bay*3,0) to=(bay*3,dep) type=exterior thickness=200 material=concrete
+wall N1 level=L1 from=(bay*3,dep) to=(0,dep) type=exterior thickness=200 material=concrete
+wall W1 level=L1 from=(0,dep) to=(0,0) type=exterior thickness=200 material=concrete
+wall P1 level=L1 from=(bay*2,0) to=(bay*2,dep)
+wall P2 level=L1 from=(bay*2,dep*0.5) to=(bay*3,dep*0.5)
+wall P3 level=L1 from=(bay*2.5,dep*0.5) to=(bay*2.5,dep)
+# --- 2F
+wall S2 level=L2 from=(0,0) to=(bay*3,0) type=glass thickness=80
+wall E2 level=L2 from=(bay*3,0) to=(bay*3,dep) type=exterior thickness=200 material=concrete
+wall N2 level=L2 from=(bay*3,dep) to=(0,dep) type=exterior thickness=200 material=concrete
+wall W2 level=L2 from=(0,dep) to=(0,0) type=exterior thickness=200 material=concrete
+wall Q1 level=L2 from=(bay*2,0) to=(bay*2,dep) type=glass thickness=60
+wall Q2 level=L2 from=(bay*2,dep*0.5) to=(bay*3,dep*0.5)
+
+door D1 "Entrance" in=S1 at=bay*0.5 width=1800 height=2400 type=double material=glass
+door D2 in=P1 at=dep*0.25 width=900 height=2100
+door D3 in=P1 at=dep*0.62 width=900 height=2100
+door D4 in=P3 at=dep*0.12 width=900 height=2100 type=sliding
+door D5 in=Q1 at=dep*0.25 width=900 height=2100
+door D6 in=Q1 at=dep*0.75 width=900 height=2100
+window WN1 in=N1 at=bay*1.5 width=2400 height=1200 sill=1200
+window WN2 in=N1 at=bay*2.5 width=2400 height=1200 sill=1200
+window WN3 in=E1 at=dep*0.25 width=2000 height=1400 sill=900
+window WN4 in=E1 at=dep*0.75 width=900 height=600 sill=1800
+window WN5 in=N2 at=bay*1.5 width=3600 height=1400 sill=900
+window WN6 in=N2 at=bay*2.5 width=3600 height=1400 sill=900
+window WN7 in=E2 at=dep*0.25 width=2000 height=1400 sill=900
+window WN8 in=E2 at=dep*0.75 width=2000 height=1400 sill=900
+window WN9 in=W2 at=dep*0.5 width=2400 height=1400 sill=900
+
+slab F1 level=L1 boundary=[(0,0) (bay*3,0) (bay*3,dep) (0,dep)] thickness=150 material=concrete
+slab F2 level=L2 boundary=[(0,0) (bay*3,0) (bay*3,dep) (0,dep)] thickness=250 material=concrete
+slab CN "Canopy" level=L2 boundary=[(0,0) (0,-1800) (bay*1,-1800) (bay*1,0)] thickness=200 offset=-300 type=deck material=concrete
+roof RF level=L2 boundary=[(0,0) (bay*3,0) (bay*3,dep) (0,dep)] type=flat overhang=500 thickness=300
+stair ST level=L1 at=(bay*0.45,dep-900) direction=0 width=1200 tread=270
+
+room OPEN "Studio" level=L1 at=(bay,dep*0.3) use=office floor=concrete
+room MEET "Meeting" level=L1 at=(bay*2.3,dep*0.2) use=office
+room WC "Restroom" level=L1 at=(bay*2.8,dep*0.8) use=toilet floor=tile
+room STO "Storage" level=L1 at=(bay*2.2,dep*0.8) use=closet floor=concrete
+room WORK "Workspace" level=L2 at=(bay,dep*0.3) use=office
+room DIR "Library" level=L2 at=(bay*2.5,dep*0.2) use=office
+room LAB "Lab" level=L2 at=(bay*2.5,dep*0.8) use=office
+
+item T1 level=L1 type=table at=(bay*2.5,dep*0.25) width=2400 depth=1100
+item T2 level=L1 type=island at=(bay*1.3,dep*0.4)
+item SF level=L1 type=sofa at=(bay*1.65,dep*0.16) rotation=270
+item K1 level=L2 type=desk at=(bay*0.6,2400) width=1400
+item K2 level=L2 type=desk at=(bay*0.6+1500,2400) width=1400
+item K3 level=L2 type=desk at=(bay*0.6,3100) width=1400 rotation=180
+item K4 level=L2 type=desk at=(bay*0.6+1500,3100) width=1400 rotation=180
+item T3 level=L2 type=round_table at=(bay*2.5,dep*0.25)
+item T4 level=L2 type=table at=(bay*2.5,dep*0.75) width=2400 depth=1000
+item TR1 level=L1 type=tree at=(-2200,-3500)
+item TR2 level=L1 type=tree at=(bay*3+1800,-3800)
+item CAR level=L1 type=car at=(bay*2.4,-3400) rotation=90

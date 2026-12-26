@@ -1,0 +1,10 @@
+name: Bug
+description: Something is wrong
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What you did, what you expected, what you got }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Smallest .kiwari file that shows it, render: text }
+  - type: input
+    attributes: { label: Kiwari and macOS version }

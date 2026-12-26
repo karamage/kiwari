@@ -1,0 +1,28 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift build
+      - run: Scripts/test.sh
+      - name: Examples have no problems
+        run: for f in Examples/*.kiwari; do .build/debug/kiwari check --strict "$f"; done
+      - name: Examples are formatted
+        run: for f in Examples/*.kiwari; do .build/debug/kiwari fmt "$f"; done; git diff --exit-code Examples
+      - name: Language reference is current
+        run: .build/debug/kiwari reference > docs/language.md; git diff --exit-code docs/language.md
+  app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: Scripts/bundle.sh
+      - run: cd dist && zip -qry Kiwari.zip Kiwari.app
+      - uses: actions/upload-artifact@v4
+        with: { name: Kiwari, path: dist/Kiwari.zip }

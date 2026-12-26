@@ -1,0 +1,150 @@
+# A two-storey timber house on the 910 mm module.
+# Change `m`, `h1` or `pitch` and everything follows.
+project "Module House" rules=jp author="Kiwari"
+
+param m = 910 "module (half ken)" min=850 max=1000 step=5
+param h1 = 2900 "storey height" min=2700 max=3300 step=50
+param pitch = 4 "roof pitch" min=1 max=8 step=0.5
+param out = 150 "exterior wall"
+
+site boundary=[(-2800,-4200) (12600,-4200) (12600,8600) (-2800,8600)] north=100 coverage=50 far=100
+level L1 "1F" elevation=500 height=h1 ceiling=2450
+level L2 "2F" elevation=L1.elevation+h1 height=2600 ceiling=2400
+
+grid X1 "X1" from=(0,-3000) to=(0,m*7+900)
+grid X2 "X2" from=(m*6,-3000) to=(m*6,m*7+900)
+grid X3 "X3" from=(m*10,-3000) to=(m*10,m*7+900)
+grid Y1 "Y1" from=(-2300,0) to=(m*10+900,0)
+grid Y2 "Y2" from=(-2300,m*7) to=(m*10+900,m*7)
+
+# --- 1F shell
+wall S1 level=L1 from=(0,0) to=(m*10,0) type=exterior thickness=out
+wall E1 level=L1 from=(m*10,0) to=(m*10,m*7) type=exterior thickness=out
+wall N1 level=L1 from=(m*10,m*7) to=(0,m*7) type=exterior thickness=out
+wall W1 level=L1 from=(0,m*7) to=(0,0) type=exterior thickness=out
+# 1F partitions
+wall P1 level=L1 from=(m*6,0) to=(m*6,m*7)
+wall P2 level=L1 from=(0,m*5) to=(m*6,m*5)
+wall P3 level=L1 from=(m*2,m*5) to=(m*2,m*7)
+wall P4 level=L1 from=(m*4,m*5) to=(m*4,m*7)
+wall P5 level=L1 from=(m*6,m*3) to=(m*10,m*3)
+wall P6 level=L1 from=(m*8,m*4) to=(m*8,m*7)
+wall P7 level=L1 from=(m*8,m*5) to=(m*10,m*5)
+wall P8 level=L1 from=(m*9,m*5) to=(m*9,m*7)
+wall V1 level=L1 from=(m*6,m*4) to=(m*8,m*4) type=virtual
+wall V2 level=L1 from=(m*8,m*3) to=(m*8,m*4) type=virtual
+# 2F shell; gable ends run up to the roof
+wall S2 level=L2 from=(0,0) to=(m*10,0) type=exterior thickness=out
+wall E2 level=L2 from=(m*10,0) to=(m*10,m*7) type=exterior thickness=out top=roof
+wall N2 level=L2 from=(m*10,m*7) to=(0,m*7) type=exterior thickness=out
+wall W2 level=L2 from=(0,m*7) to=(0,0) type=exterior thickness=out top=roof
+# 2F partitions
+wall Q1 level=L2 from=(m*4,0) to=(m*4,m*7)
+wall Q2 level=L2 from=(m*4,m*3) to=(m*10,m*3)
+wall Q3 level=L2 from=(m*7,0) to=(m*7,m*3)
+wall Q4 level=L2 from=(m*8,m*3) to=(m*8,m*7)
+wall Q5 level=L2 from=(0,m*5) to=(m*4,m*5)
+wall Q6 level=L2 from=(m*4,m*4) to=(m*6,m*4)
+wall Q7 level=L2 from=(m*5,m*4) to=(m*5,m*7)
+wall Q8 level=L2 from=(m*6,m*4) to=(m*6,m*7)
+wall V3 level=L2 from=(m*6,m*4) to=(m*8,m*4) type=virtual
+
+door D1 "Front door" in=E1 at=m*4 width=950 height=2250 side=right hinge=end material=darkwood
+door D2 in=P1 at=m*3.5 width=720 side=left hinge=start
+door D3 in=P1 at=m*1.5 width=1650 type=sliding
+door D4 in=P5 at=m*1 width=1500 type=sliding
+door D5 in=P2 at=m*3.45 width=750 type=sliding
+door D6 in=P2 at=m*5.4 width=800 type=opening
+door D7 in=P3 at=600 width=700 type=folding side=left
+door D8 in=P7 at=m*0.5 width=650 hinge=end side=right
+door D9 in=P7 at=m*1.5 width=650 side=left hinge=end
+door D10 in=Q1 at=m*3.5 width=750 side=left hinge=end
+door D11 in=Q5 at=m*2 width=1500 type=sliding
+door D12 in=Q2 at=m*0.7 width=750 side=right
+door D13 in=Q2 at=m*3.5 width=750 side=right
+door D14 in=Q4 at=m*0.5 width=750 side=right
+door D15 in=Q6 at=m*0.5 width=650 side=right
+door D16 in=Q6 at=m*1.5 width=650 side=right
+
+window WN1 in=S1 at=m*1.75 width=2560 height=2200 sill=0
+window WN2 in=S1 at=m*4.5 width=1690 height=2200 sill=0
+window WN3 in=S1 at=m*8 width=2560 height=2000 sill=0
+window WN4 in=W1 at=m*4.5 width=1650 height=900 sill=1200
+window WN5 in=N1 at=m*9 width=740 height=700 sill=1300 type=casement
+window WN6 in=N1 at=m*7 width=740 height=900 sill=1200 type=casement
+window WN7 in=N1 at=m*5 width=740 height=900 sill=1200 type=casement
+window WN8 in=E1 at=m*6 width=600 height=700 sill=1400 type=casement
+window WN9 in=S2 at=m*2 width=2560 height=2100 sill=0
+window WN10 in=S2 at=m*5.5 width=1650 height=1100 sill=900
+window WN11 in=S2 at=m*8.5 width=1650 height=1100 sill=900
+window WN12 in=W2 at=m*4.5 width=1190 height=900 sill=1100
+window WN13 in=E2 at=m*5 width=1650 height=1100 sill=900
+window WN14 in=N2 at=m*3 width=1190 height=1100 sill=900 type=fixed
+window WN15 in=N2 at=m*5.5 width=600 height=700 sill=1300 type=casement
+window WN16 in=E2 at=m*1.5 width=740 height=1100 sill=900 type=casement
+
+slab F0 level=L1 boundary=[(0,0) (m*10,0) (m*10,m*7) (0,m*7)] thickness=500 type=foundation material=concrete offset=-20
+slab F1 level=L1 boundary=[(0,0) (m*10,0) (m*10,m*7) (0,m*7)] thickness=20
+slab F2 level=L2 boundary=[(0,0) (m*10,0) (m*10,m*7) (0,m*7)] thickness=300
+slab DK1 "Engawa" level=L1 boundary=[(0,0) (0,-m*1.5) (m*10,-m*1.5) (m*10,0)] thickness=120 offset=-60 type=deck material=cedar
+slab BC1 "Balcony" level=L2 boundary=[(0,0) (0,-m*1.5) (m*4,-m*1.5) (m*4,0)] thickness=200 offset=-60 type=deck material=cedar
+slab DR1 "Drive" level=L1 boundary=[(m*10+600,-4200) (12600,-4200) (12600,m*5) (m*10,m*5) (m*10,m*3) (m*10+600,m*3)] thickness=150 offset=-L1.elevation type=ground material=gravel
+block STP level=L1 boundary=[(m*10+75,m*3+200) (m*10+1200,m*3+200) (m*10+1200,m*5-200) (m*10+75,m*5-200)] base=-L1.elevation height=300 material=stone
+
+rail RL1 level=L2 path=[(0,-m*1.5+50) (m*4-30,-m*1.5+50)] height=1100
+rail RL2 level=L2 path=[(30,0) (30,-m*1.5+50)] height=1100
+rail RL3 level=L2 path=[(m*4-30,0) (m*4-30,-m*1.5+50)] height=1100
+column C1 level=L1 at=(100,-m*1.5+100) height=h1-260
+column C2 level=L1 at=(m*4-100,-m*1.5+100) height=h1-260
+
+roof RF1 level=L2 boundary=[(0,0) (m*10,0) (m*10,m*7) (0,m*7)] type=gable pitch=pitch direction=0 overhang=700 thickness=170
+
+stair ST1 level=L1 at=(m*7.5,m*4+20) direction=90 shape=U turn=left width=840 tread=235
+
+room LDK "LDK" level=L1 at=(m*3,m*2) use=ldk
+room JP "和室" level=L1 at=(m*8,m*1.5) use=japanese floor=tatami
+room HALL "ホール" level=L1 at=(m*7,m*3.5) use=corridor
+room ENT "玄関" level=L1 at=(m*9,m*4) use=entrance floor=stone
+room STR "階段" level=L1 at=(m*7,m*6) use=stairs
+room BATH "浴室" level=L1 at=(m*1,m*6) use=bath floor=tile
+room WASH "洗面" level=L1 at=(m*3,m*6) use=washroom floor=tile
+room PAN "家事室" level=L1 at=(m*5,m*6) use=other
+room WC1 "トイレ" level=L1 at=(m*8.5,m*6) use=toilet floor=tile
+room SIC "収納" level=L1 at=(m*9.5,m*6) use=closet
+room BR1 "主寝室" level=L2 at=(m*2,m*2.5) use=bedroom
+room WIC "WIC" level=L2 at=(m*2,m*6) use=closet
+room BR2 "子供室1" level=L2 at=(m*5.5,m*1.5) use=bedroom
+room BR3 "子供室2" level=L2 at=(m*8.5,m*1.5) use=bedroom
+room STUDY "書斎" level=L2 at=(m*9,m*5) use=study
+room HALL2 "ホール" level=L2 at=(m*6,m*3.5) use=corridor
+room WC2 "トイレ" level=L2 at=(m*4.5,m*5.5) use=toilet floor=tile
+room ST2 "納戸" level=L2 at=(m*5.5,m*5.5) use=closet
+room VOID "階段" level=L2 at=(m*7,m*6) use=void
+
+item SOFA level=L1 type=sofa at=(m*1.6,m*2.35) width=2000
+item TV level=L1 type=tv at=(m*1.6,360) rotation=180 width=1000
+item TBL level=L1 type=table at=(m*4.4,m*1.9)
+item CH1 level=L1 type=chair at=(m*4,m*1.2) rotation=180
+item CH2 level=L1 type=chair at=(m*4.8,m*1.2) rotation=180
+item CH3 level=L1 type=chair at=(m*4,m*2.6)
+item CH4 level=L1 type=chair at=(m*4.8,m*2.6)
+item KIT level=L1 type=kitchen at=(1360,m*5-390) width=2500
+item FRG level=L1 type=fridge at=(m*4.45,m*5-420)
+item TUB level=L1 type=bath at=(m*0.55+30,m*6) rotation=90
+item BSN level=L1 type=basin at=(m*3.4,m*7-370) width=900
+item WMC level=L1 type=washer at=(m*2.45,m*7-420)
+item WCT level=L1 type=toilet at=(m*8.5,m*7-440)
+item BED1 level=L2 type=double_bed at=(1120,m*2.2) rotation=90
+item CLO1 level=L2 type=closet at=(m*2,m*7-390) width=3000
+item BED2 level=L2 type=bed at=(m*6.3,1110) rotation=180
+item DSK2 level=L2 type=desk at=(m*4.75,390) rotation=180 width=1000
+item BED3 level=L2 type=bed at=(m*10-600,1110) rotation=180
+item DSK3 level=L2 type=desk at=(m*7.9,390) rotation=180 width=1000
+item DSK4 level=L2 type=desk at=(m*10-390,m*5) rotation=270 width=1800
+item SHF level=L2 type=shelf at=(m*9,m*7-240) width=1500
+item WCT2 level=L2 type=toilet at=(m*4.5,m*7-440)
+item CAR level=L1 type=car at=(11200,-1300) base=-L1.elevation
+item TR1 level=L1 type=tree at=(-1500,-2900) base=-L1.elevation
+item TR2 level=L1 type=tree at=(5200,-3000) base=-L1.elevation width=2200 height=3600
+item TR3 level=L1 type=tree at=(-1700,7000) base=-L1.elevation width=2400 height=5200
+item PL1 level=L1 type=plant at=(m*5.6,400)
