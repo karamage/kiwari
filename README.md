@@ -50,12 +50,20 @@ With the app open, agents join the window you are looking at, through a Unix soc
 
 **Expressions survive the mouse.** Snap a new wall to a corner written `(ken*4,0)` and the new wall says `(ken*4,0)` too.
 
+## Walk through the plan
+
+<p><img src="docs/images/walk-model.png" width="49%" alt="Choosing where to stand"> <img src="docs/images/walk.png" width="49%" alt="The garden seen from the kitchen"></p>
+
+Can you see the garden from the kitchen? Press **Walk** (⌘4). The walls rise out of the plan, you pick a place to stand, and the camera takes you there at eye level. Walk with WASD or the arrow keys, drag to look around, click a floor or the small plan to go somewhere, or press Space for a tour. Doors open as you come near, stairs take you up, walls and furniture stop you. Edits show up around you, whether they are yours or an agent's.
+
+Rooms are lit by the sun and sky of the date and time you choose. The trees on the horizon are only a backdrop; everything on the site is your model.
+
 ## What is in the box
 
 | | |
 |---|---|
 | **Draw** | Walls, doors, windows, columns, beams, slabs, roofs (flat, shed, gable, hip), stairs, rails, rooms, furniture, notes. Snapping, typed lengths, copy between storeys |
-| **See** | Live plan and Metal 3D, section and storey cuts, sun by date and time, path-traced photos with hardware ray tracing |
+| **See** | Live plan and Metal 3D, section and storey cuts, sun by date and time, walkthroughs at eye level, path-traced photos with hardware ray tracing |
 | **Check** | Geometry, access and daylight, plus an optional simplified pre-check for the Japanese building code |
 | **Export** | IFC4, DXF, USDZ, GLB, SVG, an A3 PDF drawing set, CSV schedules, PNG |
 | **Automate** | `kiwari` CLI: `check`, `fix`, `fmt`, `edit`, `diff --render`, `render`, `export`, `mcp` |

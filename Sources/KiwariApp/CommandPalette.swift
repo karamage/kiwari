@@ -61,12 +61,13 @@ struct CommandPalette: View {
         c += [
             Entry(symbol: "wand.and.stars", title: L("Fix all problems", "問題をまとめて修正")) { store.fixAll() },
             Entry(symbol: "camera", title: L("Take a photo", "写真のように描画"), detail: "⇧⌘P") { if store.layout == .plan { store.layout = .split }; Task { try? await Task.sleep(for: .milliseconds(300)); store.takePhoto() } },
+            Entry(symbol: "figure.walk", title: L("Walk through", "歩いてみる"), detail: "⌘4") { store.startWalk() },
             Entry(symbol: "scissors", title: L("Section", "断面")) { store.cut = store.cut == .section ? .none : .section; if store.layout == .plan { store.layout = .scene } },
             Entry(symbol: "square.3.layers.3d.down.right", title: L("Open up this storey", "この階を切り開く")) { store.cut = store.cut == .level ? .none : .level; if store.layout == .plan { store.layout = .scene } },
             Entry(symbol: "link", title: L("Connect an agent", "エージェントを接続")) { store.showConnect = true },
         ]
         c += Camera.View.allCases.map { v in Entry(symbol: "video", title: L("View from \(v.rawValue)", "視点: \(Self.views[v] ?? v.rawValue)")) { if store.layout == .plan { store.layout = .split }; SceneView.current?.look(v) } }
-        c += store.compiled.rooms.map { r in Entry(symbol: "figure.stand", title: L("Stand in \(r.room.name)", "\(r.room.name) の中に立つ"), detail: r.id) { if store.layout == .plan { store.layout = .split }; store.cut = .none; SceneView.current?.enter(r) } }
+        c += store.compiled.rooms.map { r in Entry(symbol: "figure.stand", title: L("Stand in \(r.room.name)", "\(r.room.name) の中に立つ"), detail: r.id) { store.startWalk(in: r.id) } }
         c += Studio.formats.filter { $0 != "kiwari" }.map { f in Entry(symbol: "square.and.arrow.up", title: L("Export \(f.uppercased())", "\(f.uppercased()) を書き出す")) { store.export(f) } }
         return c
     }

@@ -96,6 +96,9 @@ struct Toast: Equatable { var text: String; var isError: Bool; var author: Strin
     /// Request for the canvases to frame something. The counter makes repeats distinct.
     private(set) var focus: (ids: [String], count: Int) = ([], 0)
     var photo: PhotoJob?
+    /// Looking around inside the building instead of drafting.
+    private(set) var walk: Walk?
+    @ObservationIgnored private var panelBeforeWalk = true
     var connectedAgents = 0
     @ObservationIgnored var agent = AgentRunner()
     let me = Author(NSFullUserName().isEmpty ? L("You", "あなた") : NSFullUserName())
@@ -211,6 +214,25 @@ struct Toast: Equatable { var text: String; var isError: Bool; var author: Strin
         if !ids.isEmpty { selection = Set(ids); focus(ids) }
     }
 
+    // MARK: walking
+
+    /// Opens the model up to choose where to stand, or goes straight into a room.
+    func startWalk(in room: String? = nil) {
+        if walk == nil {
+            guard compiled.bounds != nil, !compiled.building.walls.isEmpty || !compiled.building.slabs.isEmpty else { say(L("Draw a building first", "先に建物を描いてください")); return }
+            comparing = false; tool = .select; selection = []; hover = nil
+            panelBeforeWalk = showSide; showSide = false
+            walk = Walk(compiled, level: level)
+        }
+        if let room, let w = walk, let s = w.map.spot(in: room) { w.enter(s) }
+        if let v = SceneView.current, v.store === self { v.beginWalk() }
+    }
+    func endWalk() {
+        guard let w = walk else { return }
+        if w.phase == .walking, !w.place.level.isEmpty { level = w.place.level }
+        walk = nil; showSide = panelBeforeWalk || showSide
+    }
+
     // MARK: agents
 
     /// Entry point for connected agents, already on the main actor.
@@ -271,6 +293,7 @@ struct Toast: Equatable { var text: String; var isError: Bool; var author: Strin
     private func load(_ d: Document, url: URL?) {
         let review = workspace.reviewsAgents
         workspace = Workspace(d, author: me); workspace.reviewsAgents = review
+        endWalk()
         fileURL = url; savedDocument = d; fileStamp = url.flatMap(Self.modified); selection = []; level = nil; reviewing = nil; draft = nil
         refresh(force: true); focus([])
     }
@@ -387,7 +410,7 @@ final class AppHost: ModelHost {
     init(_ s: Store) { store = s }
     func access<T: Sendable>(_ body: @Sendable (inout Workspace) throws -> T) async throws -> T { try await MainActor.run { try store.access(body) } }
     func humanContext() async -> HumanContext? {
-        await MainActor.run { HumanContext(selection: store.selection.sorted(), level: store.level, view: store.layout.rawValue, file: store.fileURL?.path) }
+        await MainActor.run { HumanContext(selection: store.selection.sorted(), level: store.walk?.place.level ?? store.level, view: store.walk?.summary ?? store.layout.rawValue, file: store.fileURL?.path) }
     }
     func show(_ ids: [String], message: String, from author: Author) async {
         await MainActor.run {

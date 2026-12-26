@@ -42,6 +42,12 @@ The app listens on a Unix socket with mode 0600. `kiwari mcp` copies bytes betwe
 
 The rasteriser draws solids, silhouettes and shadow maps with 4× MSAA. Section cuts count, in the stencil buffer, how many solids contain each pixel of the cutting plane, and paint those pixels. Photos use a Metal ray-tracing path tracer with sun, sky, glass and an edge-aware denoiser.
 
+### Walking
+
+`WalkMap` (`Derive/Walk.swift`) knows floors, obstacles and passages, and finds routes over stairs and through doors. It is a value made from `Compiled`, like everything else. `Walk` in the app moves a person through it in `tick(dt)`, without a window or GPU, so tests can run a whole tour in a second. `SceneView` only turns the result into a camera and a `RenderStyle`.
+
+With `RenderStyle.lifelike` the rasteriser computes wood, tatami, foliage and sky from positions, so there are no texture files. Indirect light comes from `LightField`: a 20 cm grid of points that is ray traced once per model and sun position, and blended per pixel. Without hardware ray tracing it falls back to plain sky light.
+
 ## Adding a kind of element
 
 1. Add it to `Kind` and describe it in `Schema.kinds`. The parser, inspector, completion, agent guide and language reference all read that table.

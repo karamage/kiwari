@@ -25,17 +25,30 @@ public struct RenderStyle: Sendable, Equatable {
     public var ghosts: Set<String> = []
     public var hidden: Set<String> = []
     public var edgeWidth: Float = 0.8
+    /// Wood grain, tatami, foliage, sky and soft light, for looking around rather than drafting.
+    public var lifelike = false
+    /// How much of the baked light field to use, 0…1. Needs `Renderer.bakeLight`.
+    public var fieldLight: Float = 0
+    public var exposure: Float = 0.7
+    /// 1 for a garden and sky around the building, 0 for the plain backdrop of a model photo.
+    public var scenery: Float = 1
+    /// Elements grow out of the plan at height `riseFrom` (metres): 0 flat, 1 built.
+    public var rise: Float = 1
+    public var riseFrom: Float = 0
+    /// How far doors and sashes stand open, 0…1, per element id.
+    public var open: [String: Float] = [:]
     public init() {}
 }
 
 struct GPUVertex { var position: SIMD4<Float>, normal: SIMD4<Float>, color: SIMD4<Float> }
 struct GPUEdge { var a: SIMD4<Float>, b: SIMD4<Float> }
-struct ElementStyle { var tint: SIMD4<Float>, params: SIMD4<Float> }
+struct ElementStyle { var tint: SIMD4<Float>, params: SIMD4<Float>, motion = SIMD4<Float>() }
 struct Uniforms {
     var viewProjection = Float4x4(1), inverseViewProjection = Float4x4(1), lightMatrix = Float4x4(1)
     var eye = SIMD4<Float>(), sun = SIMD4<Float>(), clip = SIMD4<Float>()
     var skyTop = SIMD4<Float>(), skyHorizon = SIMD4<Float>(), groundColor = SIMD4<Float>(), edgeColor = SIMD4<Float>(), pocheColor = SIMD4<Float>()
     var flags = SIMD4<Float>(), viewport = SIMD4<Float>(), sceneCenter = SIMD4<Float>()
+    var probeLow = SIMD4<Float>(), probeSpacing = SIMD4<Float>(repeating: 1), look = SIMD4<Float>()
 }
 
 public enum RenderError: Error { case noGPU, failed(String) }
@@ -54,7 +67,13 @@ public final class Renderer {
     private let depthWrite, depthRead, countState, capState: MTLDepthStencilState
     private let shadowMap: MTLTexture
 
+    /// Light for walking around, and the one still being computed.
+    private var field: LightField?, nextField: LightField?
+    private let noField: MTLTexture
+    private lazy var fieldBaker = LightBaker(device)
+
     // Scene
+    private var motions: [Motion?] = [], heights: [Float] = [], delays: [Float] = []
     public private(set) var ids: [String] = []
     private(set) var solidCount = 0
     private var opaqueCount = 0, vertexCount = 0, edgeCount = 0
@@ -94,7 +113,7 @@ public final class Renderer {
         surface = try pipeline("surfaceVertex", "surfaceFragment", blend: false)
         glass = try pipeline("surfaceVertex", "surfaceFragment", blend: true)
         edge = try pipeline("edgeVertex", "edgeFragment", blend: true)
-        shadow = try pipeline("shadowVertex", nil, blend: false, shadow: true)
+        shadow = try pipeline("shadowVertex", "shadowFragment", blend: false, shadow: true)
         capCount = try pipeline("capCountVertex", "capCountFragment", blend: false)
         cap = try pipeline("capVertex", "capFragment", blend: false)
         func depth(_ write: Bool) -> MTLDepthStencilState {
@@ -114,6 +133,8 @@ public final class Renderer {
         t.usage = [.renderTarget, .shaderRead]; t.storageMode = .private
         guard let m = d.makeTexture(descriptor: t) else { throw RenderError.failed("shadow map") }
         shadowMap = m
+        guard let n = LightField.texture(d, 1, 1, 1) else { throw RenderError.failed("light field") }
+        noField = n
     }
 
     static func linear(_ c: (r: Double, g: Double, b: Double)) -> SIMD3<Float> {
@@ -121,9 +142,21 @@ public final class Renderer {
     }
     static func linear(_ c: RGBA) -> SIMD3<Float> { linear((c.r, c.g, c.b)) }
 
+    /// Which pattern of `materialSource` a material wears.
+    private static func pattern(_ material: String, _ kind: Kind) -> Float {
+        switch material {
+        case "wood", "darkwood": kind == .room || kind == .slab ? 1 : 2
+        case "cedar": kind == .slab || kind == .room ? 13 : 2
+        case "tatami": 3; case "tile": 4; case "grass": 5; case "gravel": 6; case "leaf": 7; case "fabric", "leather": 8
+        case "plaster", "white": 9; case "stone", "concrete": 10; case "brick": 11; case "water": 12
+        default: 0
+        }
+    }
+
     /// Uploads geometry. Opaque triangles first, glass after.
     public func load(_ meshes: [ElementMesh]) {
-        ids = meshes.map(\.id)
+        ids = meshes.map(\.id); motions = meshes.map(\.motion)
+        heights = []; delays = []
         // Closed building solids come first: they are the ones a section fills in.
         var solid: [GPUVertex] = [], loose: [GPUVertex] = [], clear: [GPUVertex] = [], lines: [GPUEdge] = []
         var lo = SIMD3<Float>(repeating: .infinity), hi = -lo, flo = lo, fhi = hi
@@ -131,8 +164,12 @@ public final class Renderer {
             let w = Float(i)
             let closed = [.wall, .slab, .column, .beam, .roof, .stair, .block, .site].contains(e.kind)
             let framed = e.kind != .site && !(e.kind == .item && e.parts.contains { $0.material == "leaf" })
+            // Floors are the plan itself.
+            heights.append(e.kind == .room ? -.infinity : Float((e.parts.flatMap { $0.mesh.positions.map(\.z) }.min() ?? 0) / 1000))
+            // Walls first, then what hangs in them, then furniture piece by piece.
+            delays.append([.wall, .column, .beam].contains(e.kind) ? 0 : [.door, .window].contains(e.kind) ? 0.12 : e.kind == .item ? 0.3 + 0.25 * Float(i % 7) / 7 : 0.2)
             for part in e.parts {
-                let m = Material.named(part.material), c = SIMD4(Self.linear(m.color), Float(m.alpha))
+                let m = Material.named(part.material), c = SIMD4(Self.linear(m.color), Float(m.alpha)), pattern = Self.pattern(part.material, e.kind)
                 var out: [GPUVertex] = []
                 out.reserveCapacity(part.mesh.positions.count)
                 for (k, p) in part.mesh.positions.enumerated() {
@@ -140,7 +177,7 @@ public final class Renderer {
                     let q = SIMD3(Float(p.x / 1000), Float(p.y / 1000), Float(p.z / 1000))
                     lo = min(lo, q); hi = max(hi, q)
                     if framed { flo = min(flo, q); fhi = max(fhi, q) }
-                    out.append(GPUVertex(position: SIMD4(q, w), normal: SIMD4(Float(n.x), Float(n.y), Float(n.z), Float(m.roughness)), color: c))
+                    out.append(GPUVertex(position: SIMD4(q, w), normal: SIMD4(Float(n.x), Float(n.y), Float(n.z), Float(m.roughness) + pattern), color: c))
                 }
                 if m.alpha < 0.9 { clear += out } else if closed { solid += out } else { loose += out }
                 for (a, b) in part.mesh.edges {
@@ -181,6 +218,8 @@ public final class Renderer {
         u.viewport = SIMD4(size.x, size.y, s.edgeWidth * scale, groundHeight)
         u.sceneCenter = SIMD4(c, max(6, r))
         if camera.orthographic { u.sceneCenter = SIMD4(camera.target, max(6, r)) }
+        u.look = SIMD4(s.lifelike ? 1 : 0, s.exposure, s.scenery, 0)
+        if let f = field { u.probeLow = SIMD4(f.low, s.fieldLight); u.probeSpacing = SIMD4(f.spacing, 0) }
         return u
     }
 
@@ -188,12 +227,25 @@ public final class Renderer {
 
     /// Encodes a frame. `scale` is pixels per point.
     public func encode(_ cb: MTLCommandBuffer, pass: MTLRenderPassDescriptor, size: CGSize, camera: Camera, style: RenderStyle, scale: Float = 2) {
+        if let f = nextField, f.isReady { field = f; nextField = nil }
         var u = uniforms(camera, style, SIMD2(Float(size.width), Float(size.height)), scale: scale)
-        let styles = ids.map { id -> ElementStyle in
+        let styles = ids.enumerated().map { i, id -> ElementStyle in
             let t = style.tints[id] ?? .zero
             if style.hidden.contains(id) { return ElementStyle(tint: .zero, params: .zero) }
             let ghost = style.ghosts.contains(id) || (style.mode == .xray && t.w < 0.3)
-            return ElementStyle(tint: t, params: SIMD4(ghost ? 0.16 : 1, ghost ? 0.5 : 1, 0, 0))
+            var motion = SIMD4<Float>(), up: Float = 1
+            if let m = motions[i], let k = style.open[id], k > 0 {
+                switch m {
+                case .swing(let p, let a): motion = SIMD4(Float(p.x / 1000), Float(p.y / 1000), Float(a) * k, 1)
+                case .slide(let d): motion = SIMD4(Float(d.x / 1000) * k, Float(d.y / 1000) * k, 0, 0)
+                }
+            }
+            // Upper storeys stay where they are: the cut hides them.
+            if style.rise < 1, heights[i] > style.riseFrom - 0.05, heights[i] < style.clip?.w ?? .infinity {
+                let k = min(1, max(0, (style.rise - delays[i]) / 0.45))
+                up = max(0.002, k * k * (3 - 2 * k))
+            }
+            return ElementStyle(tint: t, params: SIMD4(ghost ? 0.16 : 1, ghost ? 0.5 : 1, up, style.riseFrom), motion: motion)
         }
         let anyGhost = styles.contains { $0.params.x < 1 && $0.params.x > 0 }
         let styleBuffer = styles.isEmpty ? nil : device.makeBuffer(bytes: styles, length: MemoryLayout<ElementStyle>.stride * styles.count)
@@ -212,7 +264,7 @@ public final class Renderer {
         guard let e = cb.makeRenderCommandEncoder(descriptor: pass) else { return }
         e.setVertexBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
         e.setFragmentBytes(&u, length: MemoryLayout<Uniforms>.stride, index: 0)
-        e.setFragmentTexture(shadowMap, index: 0)
+        e.setFragmentTexture(shadowMap, index: 0); e.setFragmentTexture(field?.texture ?? noField, index: 1)
         e.setRenderPipelineState(background); e.setDepthStencilState(depthWrite)
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         if let v = vertices {
@@ -259,6 +311,29 @@ public final class Renderer {
             if (styles[Int(id)].params.x < 1) == ghost { e.drawPrimitives(type: .triangle, vertexStart: start, vertexCount: end - start) }
             start = end
         }
+    }
+
+    /// Starts computing how light spreads through the loaded scene. The result is used from the first frame after it
+    /// is done; until then the previous one stays. False when this GPU cannot do it.
+    @discardableResult
+    public func bakeLight(sun: SIMD3<Float>, wait: Bool = false, done: (@Sendable () -> Void)? = nil) -> Bool {
+        guard let f = fieldBaker?.bake(self, sun: sun, done: done) else { return false }
+        nextField = f
+        if wait { f.waitUntilReady() }
+        return true
+    }
+    /// Builds the ray tracing structure of the loaded scene.
+    func accelerate(_ queue: MTLCommandQueue) -> MTLAccelerationStructure? {
+        guard let v = vertices, vertexCount > 0 else { return nil }
+        let geo = MTLAccelerationStructureTriangleGeometryDescriptor()
+        geo.vertexBuffer = v; geo.vertexStride = MemoryLayout<GPUVertex>.stride; geo.vertexFormat = .float3; geo.triangleCount = vertexCount / 3
+        let desc = MTLPrimitiveAccelerationStructureDescriptor(); desc.geometryDescriptors = [geo]
+        let sizes = device.accelerationStructureSizes(descriptor: desc)
+        guard let accel = device.makeAccelerationStructure(size: sizes.accelerationStructureSize), let scratch = device.makeBuffer(length: max(16, sizes.buildScratchBufferSize), options: .storageModePrivate),
+              let cb = queue.makeCommandBuffer(), let e = cb.makeAccelerationStructureCommandEncoder() else { return nil }
+        e.build(accelerationStructure: accel, descriptor: desc, scratchBuffer: scratch, scratchBufferOffset: 0)
+        e.endEncoding(); cb.commit()
+        return accel
     }
 
     public func camera(_ view: Camera.View, north: Double = 90, aspect: Float = 1.5) -> Camera {
@@ -320,6 +395,8 @@ public final class Renderer {
             if t > 0.001, t < best {
                 let id = Int(a4.w), hit = o + d * t
                 if style.hidden.contains(ids[id]) || style.ghosts.contains(ids[id]) { continue }
+                // Through an open door.
+                if motions[id] != nil, style.open[ids[id]] ?? 0 > 0.5 { continue }
                 if let k = style.clip, dot(hit, SIMD3(k.x, k.y, k.z)) > k.w { continue }
                 best = t; element = id
             }

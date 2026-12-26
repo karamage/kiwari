@@ -6,7 +6,29 @@ public struct ElementMesh: Sendable, Identifiable {
     public var kind: Kind
     public var level: String
     public var parts: [(material: String, mesh: Mesh)]
+    /// How this piece opens. Only set with `SolidOptions.movable`.
+    public var motion: Motion?
     public var merged: Mesh { parts.reduce(into: Mesh()) { $0.append($1.mesh) } }
+}
+
+/// A door leaf or sash going from closed to open.
+public enum Motion: Sendable, Equatable { case swing(pivot: Vec2, angle: Double), slide(Vec2) }
+
+extension ElementMesh {
+    /// The piece opened by `k`, 0…1.
+    public func opened(_ k: Double) -> ElementMesh {
+        guard let motion, k > 0 else { return self }
+        var e = self
+        e.parts = parts.map { part in
+            (part.material, part.mesh.mapped { p in
+                switch motion {
+                case .swing(let c, let a): Vec3(c + (p.xy - c).rotated(a * k), p.z)
+                case .slide(let d): Vec3(p.xy + d * k, p.z)
+                }
+            })
+        }
+        return e
+    }
 }
 
 public struct SolidOptions: Sendable {
@@ -16,6 +38,8 @@ public struct SolidOptions: Sendable {
     public var site = true
     /// Flat ceilings over rooms. Off outside of interior views, where they would hide the rooms.
     public var ceilings = false
+    /// Gives every leaf that opens a mesh of its own, with the id of its door or window.
+    public var movable = false
     public init(levels: Set<String>? = nil, roofs: Bool = true, furniture: Bool = true, site: Bool = true) {
         self.levels = levels; self.roofs = roofs; self.furniture = furniture; self.site = site
     }
@@ -28,9 +52,9 @@ extension Compiled {
         var out: [ElementMesh] = []
         let elevation = Dictionary(b.levels.map { ($0.id, $0.elevation) }, uniquingKeysWith: { a, _ in a })
         func visible(_ level: String) -> Bool { o.levels?.contains(level) ?? true }
-        func add(_ id: String, _ kind: Kind, _ level: String, _ parts: [(String, Mesh)]) {
+        func add(_ id: String, _ kind: Kind, _ level: String, _ parts: [(String, Mesh)], _ motion: Motion? = nil) {
             let p = parts.filter { !$0.1.isEmpty }
-            if !p.isEmpty { out.append(ElementMesh(id: id, kind: kind, level: level, parts: p.map { (material: $0.0, mesh: $0.1) })) }
+            if !p.isEmpty { out.append(ElementMesh(id: id, kind: kind, level: level, parts: p.map { (material: $0.0, mesh: $0.1) }, motion: motion)) }
         }
 
         if o.site, let s = b.site, s.boundary.count > 2 {
@@ -45,7 +69,11 @@ extension Compiled {
                 add(f.wall.id, .wall, plan.level.id, [(f.wall.style == .glass ? "glass" : f.wall.material, wallMesh(f, z))]
                     + (f.wall.style == .glass ? [("darkmetal", glassFrame(f, z))] : []))
                 for op in b.openings(in: f.wall.id) {
-                    add(op.id, op.isDoor ? .door : .window, plan.level.id, openingParts(op, f.wall, z))
+                    let kind = op.isDoor ? Kind.door : .window
+                    guard o.movable, op.passage != nil else { add(op.id, kind, plan.level.id, openingParts(op, f.wall, z)); continue }
+                    let (fixed, leaves) = movingParts(op, f.wall, z)
+                    add(op.id, kind, plan.level.id, fixed)
+                    for l in leaves { add(op.id, kind, plan.level.id, l.parts, l.motion) }
                 }
             }
             let wells = stairs.filter { s in b.levelAbove(s.stair.level)?.id == plan.level.id }.flatMap { $0.steps.map(\.polygon) }
@@ -234,6 +262,45 @@ extension Compiled {
         for i in 1..<max(panes, 1) + 0 where panes > 1 { bar(&frame, fw + Double(i) * pw - 20, -22, fw, 40, 44, H - 2 * fw) }
         bar(&glass, fw, -4, fw, W - 2 * fw, 8, H - 2 * fw)
         return [("darkmetal", frame), ("glass", glass)]
+    }
+
+    /// The same opening, taken apart into what stays and what moves.
+    private func movingParts(_ o: Opening, _ w: Wall, _ z: Double) -> (fixed: [(String, Mesh)], leaves: [(parts: [(String, Mesh)], motion: Motion)]) {
+        guard o.type != "opening" else { return ([], []) }
+        let u0 = o.at - o.width / 2, z0 = z + w.base + o.sill, W = o.width, H = o.height, t = w.thickness / 2 + 8, fw = 35.0
+        func bar(_ m: inout Mesh, _ u: Double, _ v: Double, _ zz: Double, _ du: Double, _ dv: Double, _ dz: Double) {
+            m.prism([w.point(at: u0 + u, side: v), w.point(at: u0 + u + du, side: v), w.point(at: u0 + u + du, side: v + dv), w.point(at: u0 + u, side: v + dv)], z0 + zz, z0 + zz + dz)
+        }
+        var frame = Mesh()
+        bar(&frame, 0, -t, 0, fw, 2 * t, H); bar(&frame, W - fw, -t, 0, fw, 2 * t, H); bar(&frame, fw, -t, H - fw, W - 2 * fw, 2 * t, fw)
+        if !o.isDoor { bar(&frame, fw, -t, 0, W - 2 * fw, 2 * t, 12) }
+        var fixed = [("darkmetal", frame)], out: [(parts: [(String, Mesh)], motion: Motion)] = []
+        let n = o.leaves, lw = (W - 2 * fw) / Double(n), slides = o.type == "sliding"
+        for i in 0..<n {
+            let u = fw + Double(i) * lw, v = slides && o.track(i) == 1 ? 5.0 : -20
+            var parts: [(String, Mesh)]
+            if o.isDoor {
+                var leaf = Mesh(), handle = Mesh()
+                bar(&leaf, u + 2, v, 5, lw - 4, slides ? 22 : 34, H - fw - 8)
+                let h = n == 1 ? (o.hingeAtStart ? lw - 90 : 60) : (i < n / 2 ? lw - 70 : 40)
+                for s in slides ? [v - 5, v + 22] : [v - 14, v + 34] { bar(&handle, u + h, s, H * 0.47, 28, slides ? 5 : 20, 150) }
+                parts = [(o.material, leaf), ("darkmetal", handle)]
+            } else {
+                var sash = Mesh(), pane = Mesh()
+                bar(&sash, u, v, 14, 38, 22, H - fw - 16); bar(&sash, u + lw - 38, v, 14, 38, 22, H - fw - 16)
+                bar(&sash, u + 38, v, 14, lw - 76, 22, 45); bar(&sash, u + 38, v, H - fw - 47, lw - 76, 22, 45)
+                bar(&pane, u + 38, v + 8, 59, lw - 76, 6, H - fw - 106)
+                parts = [("darkmetal", sash), ("glass", pane)]
+            }
+            if slides {
+                if let s = o.sliders.first(where: { $0.leaf == i }) { out.append((parts, .slide(w.direction * (s.by * (lw - 20))))) } else { fixed += parts }
+            } else {
+                let atStart = n == 1 ? o.hingeAtStart : i < n / 2
+                let pivot = w.point(at: u0 + (atStart ? u : u + lw), side: o.opensLeft ? v + 34 : v)
+                out.append((parts, .swing(pivot: pivot, angle: (atStart == o.opensLeft ? 1 : -1) * 88 * .pi / 180)))
+            }
+        }
+        return (fixed, out)
     }
 
     // MARK: roofs and rails

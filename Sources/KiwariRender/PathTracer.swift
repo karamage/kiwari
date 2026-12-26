@@ -7,7 +7,7 @@ import KiwariCore
 struct PTUniforms {
     var inverseViewProjection = Float4x4(1)
     var sun = SIMD4<Float>(), skyTop = SIMD4<Float>(), skyHorizon = SIMD4<Float>(), ground = SIMD4<Float>(), clip = SIMD4<Float>()
-    var width: UInt32 = 0, height: UInt32 = 0, frame: UInt32 = 0, bounces: UInt32 = 6, solidTriangles: UInt32 = 0
+    var width: UInt32 = 0, height: UInt32 = 0, frame: UInt32 = 0, bounces: UInt32 = 6, solidTriangles: UInt32 = 0, textures: UInt32 = 0
 }
 
 /// Progressive path tracer on Metal's hardware ray tracing API: sun, sky, glass and
@@ -31,17 +31,9 @@ public final class PathTracer {
                       progress: ((Int, Int) -> Bool)? = nil) throws -> CGImage {
         let dev = renderer.device, w = max(16, min(width, 4096)), h = max(16, min(height, 4096))
         guard let verts = renderer.vertices, !renderer.isEmpty else { throw RenderError.failed("nothing to render") }
-        let geo = MTLAccelerationStructureTriangleGeometryDescriptor()
-        geo.vertexBuffer = verts; geo.vertexStride = MemoryLayout<GPUVertex>.stride; geo.vertexFormat = .float3
-        geo.triangleCount = verts.length / MemoryLayout<GPUVertex>.stride / 3
-        let desc = MTLPrimitiveAccelerationStructureDescriptor(); desc.geometryDescriptors = [geo]
-        let sizes = dev.accelerationStructureSizes(descriptor: desc)
-        guard let accel = dev.makeAccelerationStructure(size: sizes.accelerationStructureSize), let scratch = dev.makeBuffer(length: max(16, sizes.buildScratchBufferSize), options: .storageModePrivate),
+        guard let accel = renderer.accelerate(renderer.queue),
               let accum = dev.makeBuffer(length: w * h * 16, options: .storageModeShared), let guide = dev.makeBuffer(length: w * h * 16, options: .storageModeShared), let albedo = dev.makeBuffer(length: w * h * 16, options: .storageModeShared),
-              let temp = dev.makeBuffer(length: w * h * 16, options: .storageModeShared), let bcb = renderer.queue.makeCommandBuffer(),
-              let be = bcb.makeAccelerationStructureCommandEncoder() else { throw RenderError.failed("acceleration structure") }
-        be.build(accelerationStructure: accel, descriptor: desc, scratchBuffer: scratch, scratchBufferOffset: 0)
-        be.endEncoding(); bcb.commit()
+              let temp = dev.makeBuffer(length: w * h * 16, options: .storageModeShared) else { throw RenderError.failed("acceleration structure") }
         for b in [accum, guide, albedo] { memset(b.contents(), 0, b.length) }
 
         let p = Renderer.palette(false)
@@ -49,7 +41,7 @@ public final class PathTracer {
         u.inverseViewProjection = camera.matrix(aspect: Float(w) / Float(h)).inverse
         u.sun = SIMD4(normalize(style.sun), 0.012); u.skyTop = SIMD4(p.top * 1.2, 1); u.skyHorizon = SIMD4(p.horizon, 1)
         u.ground = SIMD4(p.ground * 0.82, min(-0.03, renderer.low.z)); u.clip = style.clip ?? .zero
-        u.width = UInt32(w); u.height = UInt32(h); u.solidTriangles = UInt32(renderer.solidCount / 3)
+        u.width = UInt32(w); u.height = UInt32(h); u.solidTriangles = UInt32(renderer.solidCount / 3); u.textures = style.lifelike ? 1 : 0
         var done = 0
         while done < samples {
             guard let cb = renderer.queue.makeCommandBuffer(), let e = cb.makeComputeCommandEncoder() else { throw RenderError.failed("encoder") }

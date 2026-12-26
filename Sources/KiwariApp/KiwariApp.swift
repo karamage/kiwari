@@ -90,6 +90,7 @@ struct Menus: Commands {
             Button(L("Plan", "平面")) { store.layout = .plan }.keyboardShortcut("1")
             Button(L("Plan and 3D", "平面と 3D")) { store.layout = .split }.keyboardShortcut("2")
             Button("3D") { store.layout = .scene }.keyboardShortcut("3")
+            Button(store.walk == nil ? L("Walk Through", "歩いてみる") : L("Back to Drafting", "図面に戻る")) { store.walk == nil ? store.startWalk() : store.endWalk() }.keyboardShortcut("4")
             Divider()
             Button(L("Navigator", "ナビゲータ")) { store.showNavigator.toggle() }.keyboardShortcut("0")
             Button(L("Bottom Panel", "下部パネル")) { store.showBottom.toggle() }.keyboardShortcut("j")
@@ -123,10 +124,10 @@ struct MainWindow: View {
             topBar
             Divider()
             HStack(spacing: 0) {
-                if store.showNavigator { Navigator(store: store).frame(width: 212).background(Palette.panel(scheme)); Divider() }
+                if store.showNavigator, store.walk == nil { Navigator(store: store).frame(width: 212).background(Palette.panel(scheme)); Divider() }
                 VSplitView {
                     canvases.frame(minHeight: 260).layoutPriority(1)
-                    if store.showBottom { BottomPanel(store: store).frame(minHeight: 110, idealHeight: 190, maxHeight: 520).background(Palette.panel(scheme)) }
+                    if store.showBottom, store.walk == nil { BottomPanel(store: store).frame(minHeight: 110, idealHeight: 190, maxHeight: 520).background(Palette.panel(scheme)) }
                 }
                 if store.showSide { Divider(); side.frame(width: 312).background(Palette.panel(scheme)) }
             }
@@ -160,7 +161,11 @@ struct MainWindow: View {
                     .padding(.horizontal, 12).padding(.vertical, 5).background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.06))).contentShape(Rectangle())
             }.buttonStyle(.plain)
             Spacer()
-            Picker("", selection: $store.layout) { Text(L("Plan", "平面")).tag(CanvasLayout.plan); Text(L("Both", "両方")).tag(CanvasLayout.split); Text("3D").tag(CanvasLayout.scene) }.pickerStyle(.segmented).labelsHidden().frame(width: 150)
+            Button { store.walk == nil ? store.startWalk() : store.endWalk() } label: {
+                Label(store.walk == nil ? L("Walk", "歩く") : L("Drafting", "図面へ"), systemImage: store.walk == nil ? "figure.walk" : "pencil.and.ruler").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 11).padding(.vertical, 5).background(RoundedRectangle(cornerRadius: 7).fill(Palette.agent)).contentShape(Rectangle())
+            }.buttonStyle(.plain).help(L("Walk through the building ⌘4", "建物の中を歩いてみる ⌘4"))
+            Picker("", selection: $store.layout) { Text(L("Plan", "平面")).tag(CanvasLayout.plan); Text(L("Both", "両方")).tag(CanvasLayout.split); Text("3D").tag(CanvasLayout.scene) }.pickerStyle(.segmented).labelsHidden().frame(width: 150).disabled(store.walk != nil)
             Menu { ForEach(Studio.formats.filter { $0 != "kiwari" }, id: \.self) { f in Button(f.uppercased() + (Self.formats[f].map { " — " + $0 } ?? "")) { store.export(f) } } } label: { Image(systemName: "square.and.arrow.up") }.menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 30).help(L("Export", "書き出し"))
             BarButton(symbol: "sidebar.left", help: L("Navigator", "ナビゲータ"), active: false) { store.showNavigator.toggle() }
             BarButton(symbol: "rectangle.bottomthird.inset.filled", help: L("Bottom panel ⌘J", "下部パネル ⌘J")) { store.showBottom.toggle() }
@@ -173,14 +178,19 @@ struct MainWindow: View {
         VStack(spacing: 0) {
             if let p = store.proposal { reviewBar(p) }
             HStack(spacing: 0) {
-                if store.layout != .scene {
+                if store.layout != .scene, store.walk == nil {
                     PlanCanvas(store: store).clipped()
                         .overlay(alignment: .topLeading) { toolbox.padding(10) }
                         .overlay(alignment: .topTrailing) { levelPicker.padding(10) }
                         .overlay(alignment: .bottomLeading) { toolOptions.padding(10) }
                 }
-                if store.layout == .split { Divider() }
-                if store.layout != .plan { SceneCanvas(store: store).clipped().overlay(alignment: .topTrailing) { sceneBar.padding(10) }.overlay(alignment: .bottomTrailing) { sectionSlider.padding(10) } }
+                if store.layout == .split, store.walk == nil { Divider() }
+                if store.layout != .plan || store.walk != nil {
+                    SceneCanvas(store: store).clipped()
+                        .overlay(alignment: .topTrailing) { if store.walk == nil { sceneBar.padding(10) } }
+                        .overlay(alignment: .bottomTrailing) { if store.walk == nil { sectionSlider.padding(10) } }
+                        .overlay { if let w = store.walk { WalkOverlay(store: store, walk: w) } }
+                }
             }
         }
     }
@@ -227,7 +237,7 @@ struct MainWindow: View {
                 Menu {
                     Picker(L("Style", "表現"), selection: $store.mode) { Text(L("Materials", "素材")).tag(RenderStyle.Mode.shaded); Text(L("White model", "白模型")).tag(RenderStyle.Mode.clay); Text(L("X-ray", "透過")).tag(RenderStyle.Mode.xray) }.pickerStyle(.inline)
                     Divider(); ForEach(Camera.View.allCases, id: \.self) { v in Button(L(v.rawValue.capitalized, CommandPalette.views[v] ?? "")) { SceneView.current?.look(v) } }
-                    Divider(); Menu(L("Stand in", "部屋に立つ")) { ForEach(store.compiled.rooms) { r in Button(r.room.name) { store.cut = .none; SceneView.current?.enter(r) } } }
+                    Divider(); Menu(L("Stand in", "部屋に立つ")) { ForEach(store.compiled.rooms) { r in Button(r.room.name) { store.startWalk(in: r.id) } } }
                 } label: { Image(systemName: "cube") }.menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 28).help(L("Style and views", "表現と視点"))
                 BarButton(symbol: "camera.fill", help: L("Take a photo ⇧⌘P", "写真のように描画 ⇧⌘P")) { store.takePhoto() }
             }
@@ -249,7 +259,7 @@ struct MainWindow: View {
         HStack(spacing: 14) {
             Timeline(store: store)
             Spacer()
-            Text(store.tool.hint).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+            Text(store.walk == nil ? store.tool.hint : WalkHint.text).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
             let e = store.diagnostics.filter { $0.severity == .error }.count, w = store.diagnostics.filter { $0.severity == .warning }.count
             Button { store.showBottom = true; store.bottom = .problems } label: {
